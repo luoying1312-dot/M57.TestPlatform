@@ -22,9 +22,9 @@ TestResults/
 # Runtime data, logs, SQLite databases, generated reports
 results.db
 results.db-*
-logs/
-TestLog/
-Reports/
+/logs/
+/TestLog/
+/Reports/
 *.m57test.bak
 
 # Preserve shipped sample scripts, reports, and vendor binaries
