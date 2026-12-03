@@ -1,0 +1,23 @@
+Test Config Path:D:\L2++8775\Test Program\Test Sequence\TEST\L243-DV_SequenceV1.2 - DEBUG_L2++_ZHANG SHEN.xlsx
+Power Config Path:D:\L2++8775\Test Program\Test Power\1P.xlsx
+
+Sys.Version:CCU_V1.7
+Test Name: 
+DUT No.: 
+Module1_
+Module2_
+Module3_
+Module4_
+Module5_
+Module6_
+_
+Test Total Cycle NO.: 1
+
+Test Start: 2026-11-10 15:24:54
+
+
+2026-11-10 15:24:55,Current Cyc:1,Step:1.1_1,µÁ—π14.0,ACC OFF/,CAN ON/,25.000min,Current Cyc:0.000s
+
+
+
+Test Stop: 2026/11/10 15:35:23

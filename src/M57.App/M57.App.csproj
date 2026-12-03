@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\M57.Core\M57.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="scripts\**\*.xlsx">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\FigKeyLogo.ico" />
+    <Resource Include="Assets\FigKeyLogo.png" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\FigKeyLogo.ico</ApplicationIcon>
+    <AssemblyName>FigKey Test Suite</AssemblyName>
+    <RootNamespace>M57.App</RootNamespace>
+    <Product>FigKey Test Suite</Product>
+    <AssemblyTitle>FigKey Test Suite</AssemblyTitle>
+  </PropertyGroup>
+
+</Project>

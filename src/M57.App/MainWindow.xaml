@@ -1,0 +1,1762 @@
+<Window x:Class="M57.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:M57.App.Controls"
+        xmlns:local="clr-namespace:M57.App"
+        xmlns:loc="clr-namespace:M57.App.Localization"
+        Title="{Binding WindowTitle}" Icon="Assets/FigKeyLogo.ico" Width="1560" Height="920" MinWidth="1180" MinHeight="700"
+        WindowStartupLocation="CenterScreen" Background="#F4F6F9"
+        FontFamily="Microsoft YaHei UI" FontSize="12" UseLayoutRounding="True">
+    <Window.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveProjectCommand}" />
+        <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenProjectCommand}" />
+        <KeyBinding Key="F5" Command="{Binding StartCommand}" />
+    </Window.InputBindings>
+
+    <Window.Resources>
+        <Style x:Key="DutConnectionBadge" TargetType="Border">
+            <Setter Property="MinWidth" Value="64" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Background" Value="#FBE7E7" />
+            <Setter Property="BorderBrush" Value="#E6B5B5" />
+            <Setter Property="TextElement.Foreground" Value="#991B1B" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding EthOnlineCount}" Value="1">
+                    <Setter Property="Background" Value="#FFF1D6" />
+                    <Setter Property="BorderBrush" Value="#DFC892" />
+                    <Setter Property="TextElement.Foreground" Value="#854D0E" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EthOnlineCount}" Value="2">
+                    <Setter Property="Background" Value="#FFF1D6" />
+                    <Setter Property="BorderBrush" Value="#DFC892" />
+                    <Setter Property="TextElement.Foreground" Value="#854D0E" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EthOnlineCount}" Value="3">
+                    <Setter Property="Background" Value="#E3F2E8" />
+                    <Setter Property="BorderBrush" Value="#B5D5C2" />
+                    <Setter Property="TextElement.Foreground" Value="#166534" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Enabled}" Value="False">
+                    <Setter Property="Background" Value="#EAEDF1" />
+                    <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                    <Setter Property="TextElement.Foreground" Value="#525D6B" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- 经典 LabVIEW 工控读数只读盒样式（立体凹陷浅灰背景） -->
+        <Style x:Key="TelemetryBox" TargetType="Border">
+            <Setter Property="Background" Value="#ECEEF2" />
+            <Setter Property="BorderBrush" Value="#8F9BB0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="1" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="6,0" />
+        </Style>
+        <Style x:Key="TelemetryValue" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontFamily" Value="Consolas, Microsoft YaHei UI" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#111827" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="TelemetryLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="#1F2937" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+        </Style>
+        <!-- 二级 Tab（仅在选中时展示头标，平时隐藏以 1:1 保持 Module 1..6 + Waveform 洁净标签栏） -->
+        <Style x:Key="SecondaryTabItem" TargetType="TabItem">
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Module 1~6 按测量项展开的 15 列明细表模板（严格对应 LabVIEW UTS CCU _8397 Main.vi） -->
+        <DataTemplate x:Key="ModuleTraceGridTemplate">
+            <DataGrid ItemsSource="{Binding}" BorderThickness="0"
+                      GridLinesVisibility="All" HorizontalGridLinesBrush="#D5DCE6" VerticalGridLinesBrush="#D5DCE6"
+                      RowHeight="22" EnableRowVirtualization="True" CanUserSortColumns="False"
+                      FontFamily="Consolas, Microsoft YaHei UI" FontSize="11.5"
+                      MouseDoubleClick="ModuleTraceGrid_MouseDoubleClick">
+                <DataGrid.ColumnHeaderStyle>
+                    <Style TargetType="DataGridColumnHeader">
+                        <Setter Property="Background" Value="#DCE6F2" />
+                        <Setter Property="Foreground" Value="#1E293B" />
+                        <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                        <Setter Property="FontSize" Value="11" />
+                        <Setter Property="Padding" Value="5,4" />
+                        <Setter Property="BorderBrush" Value="#B8C4D4" />
+                        <Setter Property="BorderThickness" Value="0,0,1,1" />
+                    </Style>
+                </DataGrid.ColumnHeaderStyle>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{loc:Tr Main.Col.No}" Width="46" Binding="{Binding RowIndex, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="{loc:Tr Main.Col.Time}" Width="116" Binding="{Binding Time, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="{loc:Tr Main.Col.Temp}" Width="62" Binding="{Binding TempText, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="{loc:Tr Main.Col.Humidity}" Width="62" Binding="{Binding HumidityText, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="{loc:Tr Main.Col.SeqNo}" Width="58" Binding="{Binding SeqNo, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="{loc:Tr Main.Col.Function}" Width="74" Binding="{Binding Function, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTemplateColumn Header="{loc:Tr Main.Col.StepNo}" Width="136">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StepNo, Mode=OneWay}" Style="{StaticResource CellText}" ToolTip="{Binding StepNo}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{loc:Tr Main.Col.Command}" Width="168">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Command, Mode=OneWay}" Style="{StaticResource CellText}" ToolTip="{Binding Command}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{loc:Tr Main.Col.Response}" Width="1.25*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Response, Mode=OneWay}" Style="{StaticResource CellText}" ToolTip="{Binding Response}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{loc:Tr Main.Col.Data}" Width="148">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Data, Mode=OneWay}" Style="{StaticResource CellText}" ToolTip="{Binding Data}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMin}" Width="68" Binding="{Binding LimitMin, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTemplateColumn Header="{loc:Tr Main.Col.LimitMax}" Width="74">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding LimitMax, Mode=OneWay}" Style="{StaticResource CellText}" ToolTip="{Binding LimitMax}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{loc:Tr Main.Col.Unit}" Width="44" Binding="{Binding Unit, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTemplateColumn Header="{loc:Tr Main.Col.Result}" Width="54">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Result, Mode=OneWay}" Style="{StaticResource CellText}" FontWeight="Bold"
+                                           Foreground="{Binding ResultLevel, Converter={StaticResource LevelBrush}}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DataTemplate>
+
+        <!-- 六工位总览矩阵单元（实测值 + 判定徽标） -->
+        <DataTemplate x:Key="StationCellTemplate">
+            <Border CornerRadius="4" Margin="3,3" Padding="6,0" BorderThickness="1" ToolTip="{Binding CellToolTip}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="#F6F8FB" />
+                        <Setter Property="BorderBrush" Value="#DCE2EC" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding EffectiveStatus}" Value="Pass">
+                                <Setter Property="Background" Value="#EEF9F2" />
+                                <Setter Property="BorderBrush" Value="#B9E4C9" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding EffectiveStatus}" Value="Fail">
+                                <Setter Property="Background" Value="#FDF0F0" />
+                                <Setter Property="BorderBrush" Value="#F1B7B7" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding EffectiveStatus}" Value="Error">
+                                <Setter Property="Background" Value="#FDF0F0" />
+                                <Setter Property="BorderBrush" Value="#F1B7B7" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding EffectiveStatus}" Value="Warn">
+                                <Setter Property="Background" Value="#FFF8EB" />
+                                <Setter Property="BorderBrush" Value="#F3D192" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding EffectiveStatus}" Value="Running">
+                                <Setter Property="Background" Value="#EDF5FE" />
+                                <Setter Property="BorderBrush" Value="#A9CCF5" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Enabled}" Value="False">
+                                <Setter Property="Background" Value="#F4F5F7" />
+                                <Setter Property="BorderBrush" Value="#E2E6EC" />
+                                <Setter Property="Opacity" Value="0.6" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding DisplayValueText, Mode=OneWay}"
+                               FontFamily="Consolas, Microsoft YaHei UI" FontSize="11"
+                               VerticalAlignment="Center" Margin="0,0,4,0"
+                               TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#1E293B" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding EffectiveStatus}" Value="Fail">
+                                        <Setter Property="Foreground" Value="#B91C1C" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding EffectiveStatus}" Value="Error">
+                                        <Setter Property="Foreground" Value="#B91C1C" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding EffectiveStatus}" Value="Warn">
+                                        <Setter Property="Foreground" Value="#92400E" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding EffectiveStatus}" Value="NotRun">
+                                        <Setter Property="Foreground" Value="#94A3B8" />
+                                        <Setter Property="FontWeight" Value="Normal" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding EffectiveStatus}" Value="Running">
+                                        <Setter Property="Foreground" Value="{StaticResource RunBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Enabled}" Value="False">
+                                        <Setter Property="Foreground" Value="#94A3B8" />
+                                        <Setter Property="FontWeight" Value="Normal" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Border Grid.Column="1" VerticalAlignment="Center" CornerRadius="3" Padding="5,1" MinWidth="34"
+                            Background="{Binding EffectiveStatus, Converter={StaticResource StatusBrush}}">
+                        <TextBlock Text="{Binding StatusBadge, Mode=OneWay}" Foreground="White"
+                                   FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                    </Border>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel Background="#ECEFF4">
+        <!-- ===================== 顶部大标题栏（1:1 LabVIEW Main.vi） ===================== -->
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#C5CCD8" BorderThickness="0,0,0,1" Padding="14,5">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ItemsControl x:Name="StationConnectionIcons" Grid.Column="0" ItemsSource="{Binding Stations}"
+                              HorizontalAlignment="Left" VerticalAlignment="Center"
+                              Visibility="{Binding IsDv, Converter={StaticResource BoolVisible}}"
+                              AutomationProperties.Name="DV/PV station connections">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="DutConnectionIcon" Style="{StaticResource DutConnectionBadge}"
+                                    Padding="5,0"
+                                    ToolTip="{Binding DutConnectionToolTip}"
+                                    AutomationProperties.Name="{Binding DutConnectionToolTip}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding DutLabel}" FontSize="10.5" FontWeight="SemiBold"
+                                               VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <Ellipse Width="5.5" Height="5.5" Margin="0,0,2,0" VerticalAlignment="Center" ToolTip="T1-1 (P5)">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="#DC2626" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding EthT1P5Online}" Value="True">
+                                                        <Setter Property="Fill" Value="#16A34A" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Enabled}" Value="False">
+                                                        <Setter Property="Fill" Value="#94A3B8" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <Ellipse Width="5.5" Height="5.5" Margin="0,0,2,0" VerticalAlignment="Center" ToolTip="T1-2 (P6)">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="#DC2626" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding EthT1P6Online}" Value="True">
+                                                        <Setter Property="Fill" Value="#16A34A" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Enabled}" Value="False">
+                                                        <Setter Property="Fill" Value="#94A3B8" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <Ellipse Width="5.5" Height="5.5" VerticalAlignment="Center" ToolTip="TX (P7)">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="#DC2626" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding EthTxOnline}" Value="True">
+                                                        <Setter Property="Fill" Value="#16A34A" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Enabled}" Value="False">
+                                                        <Setter Property="Fill" Value="#94A3B8" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid x:Name="SingleDutConnectionBadges" Grid.Column="0"
+                      HorizontalAlignment="Left" VerticalAlignment="Center"
+                      Visibility="{Binding IsSingleDut, Converter={StaticResource BoolVisible}}"
+                      AutomationProperties.Name="Single DUT connections">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="SingleDutEcuStatusBadge" Grid.Column="0"
+                            Height="20" Margin="0,0,6,0" Padding="7,0"
+                            CornerRadius="3" BorderThickness="1"
+                            Background="#F4F6F9" BorderBrush="#CBD5E1"
+                            ToolTip="{Binding SingleDutEcuStatusDetail}"
+                            AutomationProperties.Name="{Binding SingleDutEcuStatusDetail}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,5,0"
+                                     Fill="{Binding SingleDutEcuConnected, Converter={StaticResource BoolBrush}}" />
+                            <TextBlock Text="ECU" FontSize="10.5" FontWeight="SemiBold" Foreground="#1E293B"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="SingleDutAgentStatusBadge" Grid.Column="1"
+                            Height="20" Padding="7,0"
+                            CornerRadius="3" BorderThickness="1"
+                            HorizontalAlignment="Left"
+                            ToolTip="{Binding SingleDutAgentStatusDetail}"
+                            AutomationProperties.Name="{Binding SingleDutAgentStatusDetail}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#F4F6F9" />
+                                <Setter Property="BorderBrush" Value="#CBD5E1" />
+                                <Setter Property="TextElement.Foreground" Value="#1E293B" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SingleDutAgentVersionMismatch}" Value="True">
+                                        <Setter Property="Background" Value="#FEF3C7" />
+                                        <Setter Property="BorderBrush" Value="#D97706" />
+                                        <Setter Property="TextElement.Foreground" Value="#92400E" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Ellipse Grid.Column="0" Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,5,0"
+                                     Fill="{Binding SingleDutAgentConnected, Converter={StaticResource BoolBrush}}" />
+                            <TextBlock Grid.Column="1" Text="{Binding SingleDutAgentStatusText, Mode=OneWay, TargetNullValue=Agent}"
+                                       FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </Border>
+                </Grid>
+                <TextBlock Grid.Column="1" Text="{x:Static local:App.DisplayName}" FontSize="24" FontWeight="SemiBold" Foreground="#111827"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI, Microsoft YaHei UI" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <!-- 中英文快捷切换分段按钮 -->
+                    <Border Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Padding="2" Margin="0,0,12,0"
+                            ToolTip="{loc:Tr Common.LangSwitchTooltip}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="LangZhBtn" Content="中文" Command="{Binding SetLanguageChineseCommand}"
+                                    Height="20" Padding="8,0" FontSize="11" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="Foreground" Value="#475569" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsChinese, Source={x:Static loc:Loc.Instance}}" Value="True">
+                                                <Setter Property="Background" Value="#0284C7" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button x:Name="LangEnBtn" Content="EN" Command="{Binding SetLanguageEnglishCommand}"
+                                    Height="20" Padding="8,0" FontSize="11" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="Foreground" Value="#475569" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsEnglish, Source={x:Static loc:Loc.Instance}}" Value="True">
+                                                <Setter Property="Background" Value="#0284C7" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="{Binding CurrentUserDisplay}" FontSize="11" Foreground="#4B5563" VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===================== 底部整条状态横幅 ===================== -->
+        <Border DockPanel.Dock="Bottom" Height="26" Padding="14,0">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="#2185DC" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding BottomStatusState}" Value="Idle">
+                            <Setter Property="Background" Value="#3E6FA8" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding BottomStatusState}" Value="Running">
+                            <Setter Property="Background" Value="#1E82E5" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding BottomStatusState}" Value="Pass">
+                            <Setter Property="Background" Value="#259654" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding BottomStatusState}" Value="Fail">
+                            <Setter Property="Background" Value="#D64545" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding BottomStatusState}" Value="Paused">
+                            <Setter Property="Background" Value="#D98E1F" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding BottomStatusText}" Foreground="White" FontWeight="SemiBold" FontSize="12"
+                           HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,14,0" />
+                <TextBlock Grid.Column="1" Text="{Binding RunInfoText}" Foreground="#E8F1FC" FontSize="11"
+                           VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,14,0"
+                           TextTrimming="CharacterEllipsis" ToolTip="{Binding RunInfoText}" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="PASS " Foreground="#D1FAE5" FontSize="11" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding PassCount}" Foreground="White" FontSize="11" FontWeight="Bold" Margin="0,0,8,0" />
+                    <TextBlock Text="FAIL " Foreground="#FECACA" FontSize="11" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding FailCount}" Foreground="White" FontSize="11" FontWeight="Bold" Margin="0,0,8,0" />
+                    <TextBlock Text="WARN " Foreground="#FEF3C7" FontSize="11" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding WarnCount}" Foreground="White" FontSize="11" FontWeight="Bold" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===================== 主内容区（左/中主测区 + 右侧 Magna 状态/Function 栏） ===================== -->
+        <Grid Margin="5,5,5,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="820" />
+                <ColumnDefinition Width="5" />
+                <ColumnDefinition Width="262" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左/中主区：7 等分按钮工具栏 + 顶部遥测时间条 + Module1~6 / Waveform 等页签 -->
+            <Border Grid.Column="0" Background="#F0F2F5" BorderBrush="#9FA9B8" BorderThickness="1">
+                <DockPanel>
+                    <!-- 顶部 7 等分操作按钮栏（1:1 Start / Stop / Config / Manual / Display / User / Exit） -->
+                    <Border DockPanel.Dock="Top" Background="#F4F5F8" BorderBrush="#C2C9D6" BorderThickness="0,0,0,1" Padding="8,7,0,7">
+                        <UniformGrid Columns="7">
+                            <Button Style="{StaticResource RibbonButton}" Command="{Binding StartCommand}"
+                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"
+                                    ToolTip="{loc:Tr Main.Btn.Start.Tip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M 0,0 L 10,6.5 L 0,13 Z" Fill="#2E9E5B" Width="11" Height="13" Stretch="Fill" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:Tr Main.Btn.Start}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Style="{StaticResource RibbonButton}" Command="{Binding StopCommand}"
+                                    IsEnabled="{Binding IsRunning}" ToolTip="{loc:Tr Main.Btn.Stop.Tip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Background="#DC2626" Width="12" Height="12" CornerRadius="1" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:Tr Main.Btn.Stop}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Style="{StaticResource RibbonButton}" Click="ConfigButton_Click"
+                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"
+                                    ToolTip="{loc:Tr Main.Btn.Config.Tip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⚙" Foreground="#4A607A" FontSize="15" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:Tr Main.Btn.Config}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Style="{StaticResource RibbonButton}" Click="ManualButton_Click"
+                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"
+                                    ToolTip="{loc:Tr Main.Btn.Manual.Tip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🔧" Foreground="#2563EB" FontSize="13.5" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:Tr Main.Btn.Manual}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Style="{StaticResource RibbonButton}" Click="DisplayButton_Click"
+                                    ToolTip="{loc:Tr Main.Btn.Display.Tip}">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{loc:Tr Main.Menu.SixStationOverview}" Click="SelectTabMenu_Click" Tag="6" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.DisplayWaveform}" Command="{Binding ShowWaveformTabCommand}" />
+                                        <Separator />
+                                        <MenuItem Header="{loc:Tr Main.Menu.DisplayRelay}" Click="OpenDisplayRelay_Click" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.ScreenDisplay}" Click="OpenScreenDisplay_Click" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.NiMax}" Click="OpenNiMax_Click" />
+                                        <Separator />
+                                        <MenuItem Header="{loc:Tr Main.Menu.TestResults}" Click="SelectTabMenu_Click" Tag="8" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.ExecutionLog}" Click="SelectTabMenu_Click" Tag="9" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.History}" Click="SelectTabMenu_Click" Tag="10" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.CyclePlan}" Click="SelectTabMenu_Click" Tag="11" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🔍" Foreground="#2563EB" FontSize="14" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:Tr Main.Btn.Display}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Style="{StaticResource RibbonButton}" Click="UserButton_Click"
+                                    ToolTip="{loc:Tr Main.Btn.User.Tip}">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{loc:Tr Main.Menu.OperatorSignIn}" Click="OpenUserLogin_Click" />
+                                        <MenuItem Header="{loc:Tr Common.Language}">
+                                            <MenuItem Header="{loc:Tr Main.Menu.LanguageChinese}" Command="{Binding SetLanguageChineseCommand}" />
+                                            <MenuItem Header="{loc:Tr Main.Menu.LanguageEnglish}" Command="{Binding SetLanguageEnglishCommand}" />
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="{loc:Tr Main.Menu.PauseResume}" Command="{Binding PauseResumeCommand}" IsEnabled="{Binding CanPause}" />
+                                        <Separator />
+                                        <MenuItem Header="{loc:Tr Main.Menu.LoadTestScript}" Command="{Binding LoadScriptCommand}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.ReloadScript}" Command="{Binding ReloadScriptCommand}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.LoadCycleScript}" Command="{Binding LoadCycleScriptCommand}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.EditScript}" Click="EditScript_Click" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.NiMax}" Click="OpenNiMax_Click" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.OpenScriptsFolder}" Command="{Binding OpenScriptsDirCommand}" />
+                                        <Separator />
+                                        <MenuItem Header="{loc:Tr Main.Menu.NewProject}" Command="{Binding NewProjectCommand}" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.OpenProject}" Command="{Binding OpenProjectCommand}" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.SaveProject}" Command="{Binding SaveProjectCommand}" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.SaveAs}" Command="{Binding SaveProjectAsCommand}" />
+                                        <Separator />
+                                        <MenuItem Header="{loc:Tr Main.Menu.ExportReport}" Command="{Binding ExportReportCommand}" />
+                                        <MenuItem Header="{loc:Tr Main.Menu.OpenReportsFolder}" Command="{Binding OpenReportDirCommand}" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="👤" Foreground="#4B5563" FontSize="13.5" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:Tr Main.Btn.User}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Style="{StaticResource RibbonButton}" Click="ExitButton_Click" ToolTip="{loc:Tr Main.Btn.Exit.Tip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Background="#DC2626" CornerRadius="2" Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center">
+                                        <TextBlock Text="×" Foreground="White" FontWeight="Bold" FontSize="12.5" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0" />
+                                    </Border>
+                                    <TextBlock Text="{loc:Tr Main.Btn.Exit}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+                    </Border>
+
+                    <!-- 遥测与时间统计区（1:1 Main.vi: Test Start / Estimated End / Volt.(V) / Curr.(A) / ChamberTemp.(℃) / Temp.(℃) / Humidity(%RH) / Step Total & Remaining / Elapsed Time） -->
+                    <Border DockPanel.Dock="Top" Background="#EFF2F6" BorderBrush="#C2C9D6" BorderThickness="0,0,0,1" Padding="10,6">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="5" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.38*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="1.38*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="0.68*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="0.68*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="1.02*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="0.86*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="1.45*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Row 0 -->
+                            <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.TestStart}" Style="{StaticResource TelemetryLabel}" />
+                                <Border Style="{StaticResource TelemetryBox}">
+                                    <TextBlock Text="{Binding TestStartText}" Style="{StaticResource TelemetryValue}" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="2" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.EstimatedEnd}" Style="{StaticResource TelemetryLabel}" />
+                                <Border Style="{StaticResource TelemetryBox}">
+                                    <TextBlock Text="{Binding EstimatedEndText}" Style="{StaticResource TelemetryValue}" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="4" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.Volt}" Style="{StaticResource TelemetryLabel}" />
+                                <Border Style="{StaticResource TelemetryBox}">
+                                    <TextBlock Text="{Binding LiveVoltText}" Style="{StaticResource TelemetryValue}" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="6" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.Curr}" Style="{StaticResource TelemetryLabel}" />
+                                <Border Style="{StaticResource TelemetryBox}">
+                                    <TextBlock Text="{Binding LiveCurrText}" Style="{StaticResource TelemetryValue}" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="8" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.ChamberTemp}" Style="{StaticResource TelemetryLabel}" />
+                                <Border Style="{StaticResource TelemetryBox}">
+                                    <TextBlock Text="{Binding LiveChamberTempText}" Style="{StaticResource TelemetryValue}" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="10" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.CabinetTemp}" Style="{StaticResource TelemetryLabel}" />
+                                <Border Style="{StaticResource TelemetryBox}">
+                                    <TextBlock Text="{Binding LiveTempText}" Style="{StaticResource TelemetryValue}" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="12" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.StepTotalTime}" TextWrapping="Wrap" Style="{StaticResource TelemetryLabel}" />
+                                <Border Style="{StaticResource TelemetryBox}">
+                                    <TextBlock Text="{Binding CurrentStepTotalTimeText}" Style="{StaticResource TelemetryValue}" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Row 2 -->
+                            <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="7" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.ElapsedTime}" Style="{StaticResource TelemetryLabel}" />
+                                <Grid Height="24">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <c:SegmentedProgressBar Grid.Column="0" Height="22" Maximum="100" Value="{Binding BatchPercent, Mode=OneWay}"
+                                                            SegmentCount="24" AutomationProperties.Name="Total Test Progress" />
+                                    <Border Grid.Column="1" BorderBrush="#9EA8B8" BorderThickness="1" Background="#F6F7F9" Margin="8,0,4,0" Padding="6,0" MinWidth="54">
+                                        <TextBlock Text="{Binding BatchPercentText}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                   Foreground="#C53030" FontWeight="Bold" FontSize="12" />
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Grid.Column="8" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.TotalRemaining}" Style="{StaticResource TelemetryLabel}" />
+                                <Border Style="{StaticResource TelemetryBox}">
+                                    <TextBlock Text="{Binding StepRemainingTimeText}" Style="{StaticResource TelemetryValue}" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Grid.Column="10" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.Humidity}" Style="{StaticResource TelemetryLabel}" />
+                                <Border Style="{StaticResource TelemetryBox}">
+                                    <TextBlock Text="{Binding LiveHumidityText}" Style="{StaticResource TelemetryValue}" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="12" VerticalAlignment="Bottom">
+                                <TextBlock Text="{loc:Tr Main.Telemetry.StepRemaining}" TextWrapping="Wrap" Style="{StaticResource TelemetryLabel}" />
+                                <Border Style="{StaticResource TelemetryBox}">
+                                    <TextBlock Text="{Binding CurrentStepRemainingTimeText}" Style="{StaticResource TelemetryValue}" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 主标签页区：1:1 Module 1..6 (光泽 LED) + Version: CCU_V1.7（6工位总览/Waveform 等二级页签 6..12 仅在查看时显现头标） -->
+                    <Grid Margin="4">
+                        <!-- 右上角 Version 蓝色标签 + 二级页面快速返回 -->
+                        <StackPanel Panel.ZIndex="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,6,0">
+                            <Button Content="{loc:Tr Main.Tab.BackToModule1}" Command="{Binding ReturnToModule1Command}"
+                                    Visibility="{Binding IsSecondaryTabSelected, Converter={StaticResource BoolVisible}}"
+                                    Style="{StaticResource ToolButton}" Height="20" Padding="8,0" FontSize="11" Margin="0,0,8,0" />
+                            <TextBlock Text="{loc:Tr Main.Tab.VersionLabel}" VerticalAlignment="Center" Foreground="#374151" FontSize="11.5" Margin="0,0,6,0" />
+                            <Border Background="#1D9BF0" CornerRadius="1" Padding="10,2" MinWidth="92" BorderBrush="#1570B8" BorderThickness="1">
+                                <TextBlock Text="{Binding VersionBadgeText}" Foreground="White" FontWeight="SemiBold" FontSize="11.5" HorizontalAlignment="Center" />
+                            </Border>
+                        </StackPanel>
+
+                        <TabControl SelectedIndex="{Binding SelectedTab}" Background="White" BorderBrush="#9FA9B8" BorderThickness="1" Padding="0">
+                            <TabControl.Resources>
+                                <Style TargetType="TabItem">
+                                    <Setter Property="Padding" Value="8,4" />
+                                    <Setter Property="FontSize" Value="11.5" />
+                                </Style>
+                                <ContextMenu x:Key="ModuleTabContextMenu" x:Shared="False">
+                                    <MenuItem Header="{loc:Tr Main.Tab.OpenStationDebug}" Click="ModuleTabDebugMenu_Click" />
+                                </ContextMenu>
+                                <Style x:Key="ModuleTabItem" TargetType="TabItem">
+                                    <Setter Property="Padding" Value="8,4" />
+                                    <Setter Property="FontSize" Value="11.5" />
+                                    <Setter Property="ToolTip" Value="{loc:Tr Main.Tab.ModuleTip}" />
+                                    <Setter Property="ContextMenu" Value="{StaticResource ModuleTabContextMenu}" />
+                                </Style>
+                            </TabControl.Resources>
+
+                            <!-- Tab 0: Module 1 -->
+                            <TabItem Style="{StaticResource ModuleTabItem}" Tag="0">
+                                <TabItem.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Module 1" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Module1TabStatus, Converter={StaticResource ModuleLedBrush}}" Stroke="#6B7280" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        </Grid>
+                                    </StackPanel>
+                                </TabItem.Header>
+                                <ContentPresenter Content="{Binding Module1TraceRows}" ContentTemplate="{StaticResource ModuleTraceGridTemplate}" />
+                            </TabItem>
+
+                            <!-- Tab 1: Module 2 -->
+                            <TabItem Style="{StaticResource ModuleTabItem}" Tag="1">
+                                <TabItem.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Module 2" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Stations[1].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="#6B7280" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        </Grid>
+                                    </StackPanel>
+                                </TabItem.Header>
+                                <ContentPresenter Content="{Binding Stations[1].TraceRows}" ContentTemplate="{StaticResource ModuleTraceGridTemplate}" />
+                            </TabItem>
+
+                            <!-- Tab 2: Module 3 -->
+                            <TabItem Style="{StaticResource ModuleTabItem}" Tag="2">
+                                <TabItem.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Module 3" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Stations[2].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="#6B7280" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        </Grid>
+                                    </StackPanel>
+                                </TabItem.Header>
+                                <ContentPresenter Content="{Binding Stations[2].TraceRows}" ContentTemplate="{StaticResource ModuleTraceGridTemplate}" />
+                            </TabItem>
+
+                            <!-- Tab 3: Module 4 -->
+                            <TabItem Style="{StaticResource ModuleTabItem}" Tag="3">
+                                <TabItem.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Module 4" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Stations[3].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="#6B7280" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        </Grid>
+                                    </StackPanel>
+                                </TabItem.Header>
+                                <ContentPresenter Content="{Binding Stations[3].TraceRows}" ContentTemplate="{StaticResource ModuleTraceGridTemplate}" />
+                            </TabItem>
+
+                            <!-- Tab 4: Module 5 -->
+                            <TabItem Style="{StaticResource ModuleTabItem}" Tag="4">
+                                <TabItem.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Module 5" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Stations[4].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="#6B7280" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        </Grid>
+                                    </StackPanel>
+                                </TabItem.Header>
+                                <ContentPresenter Content="{Binding Stations[4].TraceRows}" ContentTemplate="{StaticResource ModuleTraceGridTemplate}" />
+                            </TabItem>
+
+                            <!-- Tab 5: Module 6 -->
+                            <TabItem Style="{StaticResource ModuleTabItem}" Tag="5">
+                                <TabItem.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Module 6" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Stations[5].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="#6B7280" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        </Grid>
+                                    </StackPanel>
+                                </TabItem.Header>
+                                <ContentPresenter Content="{Binding Stations[5].TraceRows}" ContentTemplate="{StaticResource ModuleTraceGridTemplate}" />
+                            </TabItem>
+
+                            <!-- Tab 6: 6 工位总览（仅查看时显现头标） -->
+                            <TabItem Header="{loc:Tr Main.Tab.SixStationOverview}" Style="{StaticResource SecondaryTabItem}" FontWeight="SemiBold">
+                                <DockPanel Background="{StaticResource WindowBrush}">
+                                    <Border DockPanel.Dock="Top" Background="White" Padding="12,7" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Tr Main.Overview.Title}" Style="{StaticResource SectionTitle}" Margin="0,0,0,1" />
+                                                <TextBlock Text="{loc:Tr Main.Overview.Subtitle}"
+                                                           Foreground="{StaticResource MutedBrush}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding StationSummary}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0" />
+                                                <Button Content="{loc:Tr Common.EnableAll}" Command="{Binding EnableAllStationsCommand}" Style="{StaticResource ToolButton}" Height="24" Padding="10,0"
+                                                        IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="4" />
+                                            <RowDefinition Height="*" MinHeight="220" />
+                                        </Grid.RowDefinitions>
+                                        <ListBox Grid.Row="0" ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}"
+                                                 Background="Transparent" BorderThickness="0" Padding="4,4,4,2"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                            <ListBox.ItemsPanel>
+                                                <ItemsPanelTemplate><UniformGrid Columns="6" Rows="1" /></ItemsPanelTemplate>
+                                            </ListBox.ItemsPanel>
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem">
+                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                    <Setter Property="Padding" Value="0" />
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="ListBoxItem">
+                                                                <Border x:Name="Bd" Margin="2" Padding="8,6" Background="White" CornerRadius="5" BorderThickness="1.5"
+                                                                        BorderBrush="{StaticResource BorderBrush}" Cursor="Hand">
+                                                                    <ContentPresenter />
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsSelected" Value="True">
+                                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource RunBrush}" />
+                                                                        <Setter TargetName="Bd" Property="Background" Value="#F4F9FF" />
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                 <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center" ToolTip="{loc:Tr Main.Overview.EnableStationTip}"
+                                                                           IsEnabled="{Binding DataContext.IsRunning, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource InverseBool}}" />
+                                                                 <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Margin="5,0,0,0" VerticalAlignment="Center" />
+                                                                 <Ellipse Width="8" Height="8" Fill="{Binding EcuConnected, Converter={StaticResource BoolBrush}}" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="{loc:Tr Main.Overview.EcuOnlineTip}" />
+                                                             </StackPanel>
+                                                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                 <TextBlock Text="{Binding OverallLabel}" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"
+                                                                            Margin="4,0,0,0" Foreground="{Binding Overall, Converter={StaticResource LevelBrush}}" />
+                                                                 <Button Content="{loc:Tr Common.Debug}" Click="DebugStationButton_Click" Tag="{Binding Index}"
+                                                                         Style="{StaticResource ToolButton}" Height="18" Padding="5,0" Margin="5,0,0,0" FontSize="10"
+                                                                         ToolTip="{loc:Tr Main.Overview.DebugStationTip}" />
+                                                             </StackPanel>
+                                                        </Grid>
+                                                        <StackPanel Margin="0,3,0,0">
+                                                            <StackPanel.Style>
+                                                                <Style TargetType="StackPanel">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Enabled}" Value="False"><Setter Property="Opacity" Value="0.45" /></DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </StackPanel.Style>
+                                                            <TextBlock Text="{Binding Mis}" FontFamily="Consolas, Microsoft YaHei UI" FontSize="10.5"
+                                                                       Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Mis}" />
+                                                            <Grid Margin="0,3,0,2">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <ProgressBar Grid.Column="0" Height="7" Maximum="100" Value="{Binding BatchPercent, Mode=OneWay}"
+                                                                             VerticalAlignment="Center" Foreground="{StaticResource RunBrush}" AutomationProperties.Name="Station Test Progress" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding BatchPercentText}" Margin="6,0,0,0"
+                                                                           FontWeight="Bold" FontSize="10.5" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                            <Grid Margin="0,1,0,0">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Grid.Column="0" Text="{Binding CurrentStep}" Foreground="{StaticResource RunBrush}"
+                                                                           FontSize="10.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                                           Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="{Binding CurrentStep}" />
+                                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                    <TextBlock Text="P" Foreground="{StaticResource PassBrush}" FontSize="10.5" />
+                                                                    <TextBlock Text="{Binding PassCount}" Foreground="{StaticResource PassBrush}" FontWeight="Bold" FontSize="10.5" Margin="1,0,5,0" />
+                                                                    <TextBlock Text="F" Foreground="{StaticResource FailBrush}" FontSize="10.5" />
+                                                                    <TextBlock Text="{Binding FailCount}" Foreground="{StaticResource FailBrush}" FontWeight="Bold" FontSize="10.5" Margin="1,0,5,0" />
+                                                                    <TextBlock Text="W" Foreground="{StaticResource WarnBrush}" FontSize="10.5" />
+                                                                    <TextBlock Text="{Binding WarnCount}" Foreground="{StaticResource WarnBrush}" FontWeight="Bold" FontSize="10.5" Margin="1,0,0,0" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                        <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="{StaticResource WindowBrush}" />
+                                        <DockPanel Grid.Row="2" Background="White">
+                                            <Border DockPanel.Dock="Top" Background="#F8FAFC" Padding="10,6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{loc:Tr Main.Overview.MatrixTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{loc:Tr Main.Overview.MatrixHint}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                                </Grid>
+                                            </Border>
+                                            <Border DockPanel.Dock="Bottom" Background="#F8FAFC" Padding="10,5" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                                                <TextBlock Text="{Binding SelectedMatrixCellDetail}" FontSize="11.5" Foreground="{StaticResource MutedBrush}"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedMatrixCellDetail}" />
+                                            </Border>
+                                            <DataGrid x:Name="StationMatrixGrid" ItemsSource="{Binding StationMatrix}" BorderThickness="0"
+                                                      RowHeight="32" SelectionUnit="Cell" CanUserSortColumns="False" CanUserReorderColumns="False"
+                                                      SelectedCellsChanged="StationMatrixGrid_SelectedCellsChanged"
+                                                      MouseDoubleClick="StationMatrixGrid_MouseDoubleClick">
+                                                <DataGrid.Columns>
+                                                    <DataGridTemplateColumn Header="#" Width="44">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding Index, Mode=OneWay}" Padding="6,0"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                           Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold" />
+                                                            </DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTextColumn Header="{loc:Tr Main.Overview.Col.ItemId}" Width="96" Binding="{Binding ItemId, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Overview.Col.ItemName}" Width="1.25*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource CellText}" ToolTip="{Binding Name}" />
+                                                            </DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Overview.Station1}" Width="*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate><ContentPresenter Content="{Binding Cells[0]}" ContentTemplate="{StaticResource StationCellTemplate}" /></DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Overview.Station2}" Width="*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate><ContentPresenter Content="{Binding Cells[1]}" ContentTemplate="{StaticResource StationCellTemplate}" /></DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Overview.Station3}" Width="*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate><ContentPresenter Content="{Binding Cells[2]}" ContentTemplate="{StaticResource StationCellTemplate}" /></DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Overview.Station4}" Width="*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate><ContentPresenter Content="{Binding Cells[3]}" ContentTemplate="{StaticResource StationCellTemplate}" /></DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Overview.Station5}" Width="*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate><ContentPresenter Content="{Binding Cells[4]}" ContentTemplate="{StaticResource StationCellTemplate}" /></DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Overview.Station6}" Width="*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate><ContentPresenter Content="{Binding Cells[5]}" ContentTemplate="{StaticResource StationCellTemplate}" /></DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </DockPanel>
+                                    </Grid>
+                                </DockPanel>
+                            </TabItem>
+
+                            <!-- Tab 7: Waveform (多通道实时监控：温度 / 电压电流 / 以太网负载与链路 / CAN 负载与帧率 / CPU-NPU) -->
+                            <TabItem Header="{loc:Tr Main.Tab.Waveform}" Style="{StaticResource SecondaryTabItem}">
+                                <Grid Margin="8" Background="{StaticResource WindowBrush}" DataContext="{Binding Monitor}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.25*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- 第 0 行：一键通道选择栏 (Module 1 ~ Module 6) + 环境温湿度 -->
+                                    <Border Grid.Row="0" Grid.ColumnSpan="2" Background="White" BorderBrush="{StaticResource BorderBrush}"
+                                            BorderThickness="1" CornerRadius="5" Padding="8,5" Margin="4,2,4,4">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center"
+                                                        DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                <TextBlock Text="{loc:Tr Main.Wave.Channel}" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" Margin="2,0,8,0" />
+                                                <ListBox x:Name="WaveformChannelSelector"
+                                                         ItemsSource="{Binding Stations}"
+                                                         SelectedItem="{Binding SelectedStation, Mode=TwoWay}"
+                                                         BorderThickness="0" Background="Transparent"
+                                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                                    <ListBox.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal" />
+                                                        </ItemsPanelTemplate>
+                                                    </ListBox.ItemsPanel>
+                                                    <ListBox.ItemContainerStyle>
+                                                        <Style TargetType="ListBoxItem">
+                                                            <Setter Property="Padding" Value="0" />
+                                                            <Setter Property="Margin" Value="0,0,5,0" />
+                                                            <Setter Property="Cursor" Value="Hand" />
+                                                            <Setter Property="Template">
+                                                                <Setter.Value>
+                                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                                        <Border x:Name="Pill" Background="#F1F5F9" BorderBrush="#CBD5E1"
+                                                                                BorderThickness="1" CornerRadius="4" Padding="10,4">
+                                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                                <Ellipse Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                                                         Fill="{Binding ModuleTabStatus, Converter={StaticResource StatusBrush}}" />
+                                                                                <TextBlock x:Name="Lbl" Text="{Binding DutLabel}" FontSize="11.5" FontWeight="SemiBold"
+                                                                                           Foreground="#334155" VerticalAlignment="Center" />
+                                                                            </StackPanel>
+                                                                        </Border>
+                                                                        <ControlTemplate.Triggers>
+                                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                                <Setter TargetName="Pill" Property="Background" Value="#E0F2FE" />
+                                                                                <Setter TargetName="Pill" Property="BorderBrush" Value="#7DD3FC" />
+                                                                            </Trigger>
+                                                                            <Trigger Property="IsSelected" Value="True">
+                                                                                <Setter TargetName="Pill" Property="Background" Value="#0284C7" />
+                                                                                <Setter TargetName="Pill" Property="BorderBrush" Value="#0369A1" />
+                                                                                <Setter TargetName="Lbl" Property="Foreground" Value="White" />
+                                                                            </Trigger>
+                                                                        </ControlTemplate.Triggers>
+                                                                    </ControlTemplate>
+                                                                </Setter.Value>
+                                                            </Setter>
+                                                        </Style>
+                                                    </ListBox.ItemContainerStyle>
+                                                </ListBox>
+                                            </StackPanel>
+
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                        DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                <TextBlock Text="{loc:Tr Main.Wave.Chamber}" Foreground="#4B5563" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding LiveChamberTempText, StringFormat={}{0} ℃}" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{loc:Tr Main.Wave.Humidity}" Foreground="#4B5563" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding LiveHumidityText, StringFormat={}{0} %RH}" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{loc:Tr Main.Wave.Cooling}" Foreground="#4B5563" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding LiveCoolingTempText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <!-- 第 1 行：刷新开关 + 通道实时监控状态说明 -->
+                                    <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="6,0,6,4">
+                                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                            <CheckBox Content="{loc:Tr Main.Wave.Enable1Hz}" IsChecked="{Binding Enabled}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding StatusText}" Margin="14,0,0,0" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding SupplySummaryText}"
+                                                   Foreground="#0369A1" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </DockPanel>
+
+                                    <!-- 左上：通道温度曲线（SoC / Sensor / Chamber） -->
+                                    <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource Card}" Margin="4">
+                                        <DockPanel>
+                                            <DockPanel DockPanel.Dock="Top">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding TempSummaryText}" FontSize="11.5"
+                                                           Foreground="#334155" VerticalAlignment="Center" />
+                                                <TextBlock Text="{loc:Tr Main.Wave.TempCurve}" Style="{StaticResource SectionTitle}" />
+                                            </DockPanel>
+                                            <c:LineChart Series="{Binding TemperatureSeries}" Version="{Binding Version}" Unit="℃" MinSpan="10" />
+                                        </DockPanel>
+                                    </Border>
+
+                                    <!-- 右上：通道电压与电流监控卡片 -->
+                                    <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Card}" Margin="4">
+                                        <DockPanel>
+                                            <DockPanel DockPanel.Dock="Top">
+                                                <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource FailBrush}" FontWeight="SemiBold"
+                                                           Text="{Binding AlarmCountDisplay}" />
+                                                <TextBlock Text="{loc:Tr Main.Wave.VoltCurrMonitor}" Style="{StaticResource SectionTitle}" />
+                                            </DockPanel>
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <ItemsControl ItemsSource="{Binding Rails}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Margin="3" Padding="8,5" CornerRadius="4" BorderThickness="1">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border">
+                                                                        <Setter Property="Background" Value="#F7F9FB" />
+                                                                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsAlarm}" Value="True">
+                                                                                <Setter Property="Background" Value="#FBE3E3" />
+                                                                                <Setter Property="BorderBrush" Value="{StaticResource FailBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding Name}" FontSize="11" Foreground="{StaticResource MutedBrush}"
+                                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                                                    <TextBlock Text="{Binding ValueText}" FontSize="15" FontWeight="SemiBold">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsAlarm}" Value="True"><Setter Property="Foreground" Value="{StaticResource FailBrush}" /></DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                    <TextBlock Text="{Binding RangeText}" FontSize="10.5" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <!-- 左下：通道以太网实时吞吐量 + 3 路链路状态灯 (T1-1 / T1-2 / TX) -->
+                                    <Border Grid.Row="3" Grid.Column="0" Style="{StaticResource Card}" Margin="4">
+                                        <DockPanel>
+                                            <DockPanel DockPanel.Dock="Top">
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                                                            DataContext="{Binding DataContext.SelectedStation, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,10,0" ToolTip="{Binding EthT1P5Endpoint}">
+                                                        <Ellipse Width="8" Height="8" Margin="0,0,4,0" VerticalAlignment="Center">
+                                                            <Ellipse.Style>
+                                                                <Style TargetType="Ellipse">
+                                                                    <Setter Property="Fill" Value="#DC2626" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding EthT1P5Online}" Value="True">
+                                                                            <Setter Property="Fill" Value="#16A34A" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Ellipse.Style>
+                                                        </Ellipse>
+                                                        <TextBlock Text="T1-1(P5)" FontSize="11" Foreground="#334155" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,10,0" ToolTip="{Binding EthT1P6Endpoint}">
+                                                        <Ellipse Width="8" Height="8" Margin="0,0,4,0" VerticalAlignment="Center">
+                                                            <Ellipse.Style>
+                                                                <Style TargetType="Ellipse">
+                                                                    <Setter Property="Fill" Value="#DC2626" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding EthT1P6Online}" Value="True">
+                                                                            <Setter Property="Fill" Value="#16A34A" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Ellipse.Style>
+                                                        </Ellipse>
+                                                        <TextBlock Text="T1-2(P6)" FontSize="11" Foreground="#334155" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" ToolTip="{Binding EthTxEndpoint}">
+                                                        <Ellipse Width="8" Height="8" Margin="0,0,4,0" VerticalAlignment="Center">
+                                                            <Ellipse.Style>
+                                                                <Style TargetType="Ellipse">
+                                                                    <Setter Property="Fill" Value="#DC2626" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding EthTxOnline}" Value="True">
+                                                                            <Setter Property="Fill" Value="#16A34A" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Ellipse.Style>
+                                                        </Ellipse>
+                                                        <TextBlock Text="TX(P7)" FontSize="11" Foreground="#334155" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <TextBlock Text="{loc:Tr Main.Wave.EthThroughput}" Style="{StaticResource SectionTitle}" />
+                                            </DockPanel>
+                                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding EthText}" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
+                                            <c:LineChart Series="{Binding EthernetSeries}" Version="{Binding Version}" Unit=" Mbps" MinSpan="10" />
+                                        </DockPanel>
+                                    </Border>
+
+                                    <!-- 右下：通道 CAN1/2/3 总线负载与帧率 + CPU/NPU 负载 -->
+                                    <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource Card}" Margin="4">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.35*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <DockPanel Grid.Column="0">
+                                                <DockPanel DockPanel.Dock="Top">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CanSummaryText}" FontSize="10.5"
+                                                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{loc:Tr Main.Wave.CanBusLoad}" Style="{StaticResource SectionTitle}" />
+                                                </DockPanel>
+                                                <ItemsControl ItemsSource="{Binding CanLoads}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <DockPanel Margin="2,0" ToolTip="{Binding ToolTipText}">
+                                                                <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,3,0,0">
+                                                                    <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" Foreground="#334155" />
+                                                                    <TextBlock Text="{Binding SubText}" HorizontalAlignment="Center" FontSize="9.5" Foreground="{StaticResource MutedBrush}" />
+                                                                </StackPanel>
+                                                                <TextBlock DockPanel.Dock="Top" Text="{Binding ValueText}" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,3" />
+                                                                <ProgressBar Orientation="Vertical" Minimum="0" Maximum="100" Value="{Binding Value}" Width="24" MinHeight="40"
+                                                                             Foreground="{StaticResource RunBrush}" Background="#EEF1F5" BorderThickness="0" />
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </DockPanel>
+                                            <DockPanel Grid.Column="1" Margin="10,0,0,0">
+                                                <TextBlock DockPanel.Dock="Top" Text="{loc:Tr Main.Wave.CpuNpuLoad}" Style="{StaticResource SectionTitle}" />
+                                                <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,4,0,0">
+                                                    <TextBlock Text="{Binding DdrText}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{loc:Tr Main.Wave.DdrBandwidth}" Foreground="{StaticResource MutedBrush}" FontSize="11" HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                                <UniformGrid Rows="1">
+                                                    <c:ArcGauge Value="{Binding CpuLoad}" Title="A55 CPU" />
+                                                    <c:ArcGauge Value="{Binding NpuLoad}" Title="NPU" />
+                                                </UniformGrid>
+                                            </DockPanel>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </TabItem>
+
+                            <!-- Tab 8: 测试结果（步骤明细 + 测量值 + 原始 UDS 报文） -->
+                            <TabItem Header="{loc:Tr Main.Tab.TestResults}" Style="{StaticResource SecondaryTabItem}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" MinHeight="120" />
+                                        <RowDefinition Height="6" />
+                                        <RowDefinition Height="1.1*" MinHeight="140" />
+                                    </Grid.RowDefinitions>
+                                    <DataGrid Grid.Row="0" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedResult}" BorderThickness="0">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="#" Width="42" Binding="{Binding Index, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.Results.Col.ItemId}" Width="105" Binding="{Binding ItemId, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.Results.Col.Name}" Width="230" Binding="{Binding Name, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTemplateColumn Header="{loc:Tr Main.Results.Col.Result}" Width="72">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{Binding Status, Converter={StaticResource StatusBrush}}" CornerRadius="3" Margin="5,3">
+                                                            <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11.5" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="{loc:Tr Main.Results.Col.Message}" Width="*">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Message, Mode=OneWay}" Style="{StaticResource CellText}" ToolTip="{Binding Message}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="{loc:Tr Main.Results.Col.Duration}" Width="82" Binding="{Binding Duration, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.Results.Col.Time}" Width="72" Binding="{Binding Time, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="{StaticResource WindowBrush}" />
+                                    <Grid Grid.Row="2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="6" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <DockPanel Grid.Column="0">
+                                            <TextBlock DockPanel.Dock="Top" Text="{loc:Tr Main.Results.MeasurementsTitle}" Style="{StaticResource SectionTitle}" Margin="10,6,0,6" />
+                                            <DataGrid ItemsSource="{Binding SelectedResult.Measurements}" BorderThickness="0,1,0,0">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="{loc:Tr Main.Results.Col.Measurement}" Width="1.2*" Binding="{Binding Name, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                    <DataGridTextColumn Header="{loc:Tr Main.Results.Col.Expected}" Width="*" Binding="{Binding ExpectedText, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Results.Col.Actual}" Width="1.3*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding ValueText, Mode=OneWay}" Style="{StaticResource CellText}" ToolTip="{Binding ValueText}" />
+                                                            </DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Results.Col.Result}" Width="56">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding PassText, Mode=OneWay}" Style="{StaticResource CellText}" FontWeight="SemiBold"
+                                                                           Foreground="{Binding PassText, Converter={StaticResource LevelBrush}}" />
+                                                            </DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </DockPanel>
+                                        <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{StaticResource WindowBrush}" />
+                                        <DockPanel Grid.Column="2">
+                                            <TextBlock DockPanel.Dock="Top" Text="{loc:Tr Main.Results.RawTitle}" Style="{StaticResource SectionTitle}" Margin="10,6,0,6" />
+                                            <DataGrid ItemsSource="{Binding SelectedResult.Raw}" BorderThickness="0,1,0,0" FontFamily="Consolas, Microsoft YaHei UI">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="{loc:Tr Main.Results.Col.Channel}" Width="62" Binding="{Binding Channel, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Results.Col.Request}" Width="*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding Request, Mode=OneWay}" Style="{StaticResource CellText}" ToolTip="{Binding Request}" />
+                                                            </DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTemplateColumn Header="{loc:Tr Main.Results.Col.Response}" Width="1.6*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding Response, Mode=OneWay}" Style="{StaticResource CellText}">
+                                                                    <TextBlock.ToolTip>
+                                                                        <TextBlock Text="{Binding Response}" TextWrapping="Wrap" MaxWidth="640" />
+                                                                    </TextBlock.ToolTip>
+                                                                </TextBlock>
+                                                            </DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTextColumn Header="{loc:Tr Main.Results.Col.Ms}" Width="52" Binding="{Binding ElapsedMs, Mode=OneWay, StringFormat=0.0}" ElementStyle="{StaticResource CellText}" />
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </DockPanel>
+                                    </Grid>
+                                </Grid>
+                            </TabItem>
+
+                            <!-- Tab 9: 执行日志（原工程设置已迁移至 Config -> 全量参数独立窗口） -->
+                            <TabItem Header="{loc:Tr Main.Tab.ExecutionLog}" Style="{StaticResource SecondaryTabItem}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Top" Padding="10,6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="{loc:Tr Main.Log.OpenFolder}" Command="{Binding OpenExecutionLogDirCommand}" Style="{StaticResource ToolButton}" Height="24" Padding="8,0"
+                                                    ToolTip="{loc:Tr Main.Log.OpenFolder.Tip}" />
+                                            <CheckBox Content="{loc:Tr Main.Log.AutoScroll}" IsChecked="{Binding AutoScroll}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                            <Button Content="{loc:Tr Main.Log.ClearLog}" Command="{Binding ClearLogCommand}" Style="{StaticResource ToolButton}" Height="24" Padding="8,0" />
+                                            <TextBlock Text="{Binding LogCountDisplay}" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <DataGrid x:Name="LogGrid" ItemsSource="{Binding Logs}" BorderThickness="0" FontFamily="Consolas, Microsoft YaHei UI" RowHeight="23"
+                                              EnableRowVirtualization="True" GridLinesVisibility="None" SelectionMode="Extended" SelectionUnit="FullRow"
+                                              ClipboardCopyMode="IncludeHeader" AutomationProperties.Name="Execution Log">
+                                        <DataGrid.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Command="ApplicationCommands.SelectAll"
+                                                          CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                <MenuItem Command="ApplicationCommands.Copy"
+                                                          CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            </ContextMenu>
+                                        </DataGrid.ContextMenu>
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{loc:Tr Common.Time}" Width="100" Binding="{Binding Time, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Common.Station}" Width="62" Binding="{Binding Station, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.Results.Col.ItemId}" Width="110" Binding="{Binding ItemId, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTemplateColumn Header="{loc:Tr Common.Status}" Width="78" ClipboardContentBinding="{Binding Level, Mode=OneWay}">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Level, Mode=OneWay}" Style="{StaticResource CellText}" FontWeight="SemiBold"
+                                                                   Foreground="{Binding Level, Converter={StaticResource LevelBrush}}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="{loc:Tr Common.Message}" Width="*" ClipboardContentBinding="{Binding Message, Mode=OneWay}">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Message, Mode=OneWay}" Style="{StaticResource CellText}" ToolTip="{Binding Message}"
+                                                                   Foreground="{Binding Level, Converter={StaticResource LevelBrush}}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </TabItem>
+
+                            <!-- Tab 11: 历史记录 -->
+                            <TabItem Header="{loc:Tr Main.Tab.History}" Style="{StaticResource SecondaryTabItem}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Top" Padding="10,6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="{loc:Tr Common.Refresh}" Command="{Binding RefreshHistoryCommand}" Style="{StaticResource ToolButton}" Height="24" Padding="10,0" />
+                                            <Button Content="{loc:Tr Main.History.ViewSelected}" Command="{Binding LoadHistoryCommand}" Style="{StaticResource ToolButton}" Height="24" Padding="10,0" />
+                                            <TextBlock Text="{loc:Tr Main.History.Hint}" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <DataGrid x:Name="HistoryGrid" ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistory}" BorderThickness="0" MouseDoubleClick="HistoryGrid_MouseDoubleClick">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{loc:Tr Main.History.Col.StartTime}" Width="150" Binding="{Binding StartTime, Mode=OneWay, StringFormat='yyyy-MM-dd HH:mm:ss'}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.History.Col.Product}" Width="90" Binding="{Binding Product, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.History.Col.Mode}" Width="100" Binding="{Binding Mode, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.History.Col.Station}" Width="68" Binding="{Binding Station, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.History.Col.Round}" Width="80" Binding="{Binding CycleText, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.History.Col.Mis}" Width="170" Binding="{Binding Mis, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.History.Col.SwVersion}" Width="90" Binding="{Binding SoftwareVersion, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTemplateColumn Header="{loc:Tr Main.History.Col.Verdict}" Width="64">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Overall, Mode=OneWay}" Style="{StaticResource CellText}" FontWeight="SemiBold"
+                                                                   Foreground="{Binding Overall, Converter={StaticResource LevelBrush}}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="PASS" Width="56" Binding="{Binding Pass, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="FAIL" Width="56" Binding="{Binding Fail, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Common.Total}" Width="56" Binding="{Binding Total, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.History.Col.RunId}" Width="*" Binding="{Binding RunId, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </TabItem>
+
+                            <!-- Tab 12: 循环计划 -->
+                            <TabItem Header="{loc:Tr Main.Tab.CyclePlan}" Style="{StaticResource SecondaryTabItem}">
+                                <DockPanel Background="{StaticResource WindowBrush}">
+                                    <Border DockPanel.Dock="Top" Background="White" Padding="12,8" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                                        <UniformGrid Columns="6">
+                                            <StackPanel Margin="0,0,12,0">
+                                                <TextBlock Text="{loc:Tr Main.Cycle.CurrentRound}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" />
+                                                <TextBlock Text="{Binding CycleRoundText}" FontSize="16" FontWeight="SemiBold" AutomationProperties.Name="Current Round" />
+                                            </StackPanel>
+                                            <StackPanel Margin="0,0,12,0">
+                                                <TextBlock Text="{loc:Tr Main.Cycle.CurrentPhase}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" />
+                                                <TextBlock Text="{Binding CyclePhaseText}" FontSize="16" FontWeight="SemiBold" AutomationProperties.Name="Current Phase" />
+                                            </StackPanel>
+                                            <StackPanel Margin="0,0,12,0">
+                                                <TextBlock Text="{loc:Tr Main.Cycle.TargetVoltage}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" />
+                                                <TextBlock Text="{Binding CycleVoltageText}" FontSize="16" FontWeight="SemiBold" AutomationProperties.Name="Target Voltage" />
+                                            </StackPanel>
+                                            <StackPanel Margin="0,0,12,0">
+                                                <TextBlock Text="{loc:Tr Main.Cycle.RemainingDwell}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" />
+                                                <TextBlock Text="{Binding CycleRemainingText}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource RunBrush}"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding CycleRemainingText}" AutomationProperties.Name="Remaining Dwell" />
+                                            </StackPanel>
+                                            <StackPanel Margin="0,0,12,0">
+                                                <TextBlock Text="{loc:Tr Main.Cycle.WorkSupply}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" />
+                                                <TextBlock Text="{Binding CycleWorkText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding CycleWorkText}" />
+                                                <TextBlock Text="{Binding CycleLinesText}" FontSize="11.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding CycleLinesText}" />
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="{loc:Tr Main.Cycle.ActiveItem}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" />
+                                                <TextBlock Text="{Binding CycleItemText}" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="36" ToolTip="{Binding CycleItemText}" />
+                                            </StackPanel>
+                                        </UniformGrid>
+                                    </Border>
+                                    <Border DockPanel.Dock="Top" Background="White" Padding="12,8" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                                        <StackPanel>
+                                            <WrapPanel IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}">
+                                                <TextBlock Text="{loc:Tr Main.Cycle.PrepareSheet}" Style="{StaticResource FieldLabel}" />
+                                                <ComboBox Width="130" Height="26" VerticalContentAlignment="Center" Margin="0,0,14,4" ItemsSource="{Binding CycleSheetOptions}"
+                                                          SelectedItem="{Binding CyclePrepareSheet, Mode=TwoWay}" AutomationProperties.Name="Prepare Sheet" />
+                                                <TextBlock Text="{loc:Tr Main.Cycle.SleepSheet}" Style="{StaticResource FieldLabel}" />
+                                                <ComboBox Width="130" Height="26" VerticalContentAlignment="Center" Margin="0,0,14,4" ItemsSource="{Binding CycleSheetOptions}"
+                                                          SelectedItem="{Binding CycleSleepSheet, Mode=TwoWay}" AutomationProperties.Name="Sleep Sheet" />
+                                                <TextBlock Text="{loc:Tr Main.Cycle.DefaultInterval}" Style="{StaticResource FieldLabel}" />
+                                                <TextBox Width="56" Height="26" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Margin="0,0,14,4"
+                                                         Text="{Binding CycleIntervalText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Default Interval (s)" />
+                                                <TextBlock Text="{loc:Tr Main.Cycle.TimeScale}" Style="{StaticResource FieldLabel}" />
+                                                <TextBox Width="56" Height="26" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Margin="0,0,14,4"
+                                                         Text="{Binding CycleTimeScaleText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Time Scale" />
+                                                <Button Content="{loc:Tr Main.Cycle.RefreshPlan}" Command="{Binding RefreshCyclePlanCommand}" Style="{StaticResource ToolButton}" Height="26" Padding="10,0" Margin="0,0,6,4" />
+                                                <Button Content="{loc:Tr Main.Cycle.BenchConfig}" Command="{Binding OpenBenchConfigCommand}" Style="{StaticResource ToolButton}" Height="26" Padding="10,0" Margin="0,0,6,4" />
+                                                <Button Content="{loc:Tr Main.Cycle.LogFolder}" Command="{Binding OpenTestLogDirCommand}" Style="{StaticResource ToolButton}" Height="26" Padding="10,0" Margin="0,0,6,4" />
+                                                <Button Content="{loc:Tr Main.Cycle.UnloadScript}" Command="{Binding UnloadCycleScriptCommand}" Style="{StaticResource ToolButton}" Height="26" Padding="10,0" Margin="0,0,0,4"
+                                                        Visibility="{Binding HasCycle, Converter={StaticResource BoolVisible}}" />
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding CycleSummaryText}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" MaxHeight="230" />
+                                            <RowDefinition Height="*" />
+                                        </Grid.RowDefinitions>
+                                        <DataGrid Grid.Row="0" ItemsSource="{Binding CyclePhases}" BorderThickness="0,0,0,1" MaxHeight="230" AutomationProperties.Name="Cycle Phases"
+                                                  Visibility="{Binding HasCycle, Converter={StaticResource BoolVisible}}">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="{loc:Tr Common.Row}" Width="40" Binding="{Binding Row, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.Cycle}" Width="50" Binding="{Binding Cycle, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.PhaseStep}" Width="76" Binding="{Binding Step, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.Voltage}" Width="76" Binding="{Binding Voltage, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.Work}" Width="56" Binding="{Binding Work, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="ACC" Width="48" Binding="{Binding Acc, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="IG1" Width="48" Binding="{Binding Ig1, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="VBAT1" Width="56" Binding="{Binding Vbat1, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="VBAT2" Width="56" Binding="{Binding Vbat2, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="VBAT3" Width="56" Binding="{Binding Vbat3, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="VBAT4" Width="56" Binding="{Binding Vbat4, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.Dwell}" Width="110" Binding="{Binding Dwell, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.Interval}" Width="110" Binding="{Binding Interval, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.Wait}" Width="*" Binding="{Binding Wait, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                        <DataGrid Grid.Row="1" ItemsSource="{Binding CycleSteps}" BorderThickness="0" AutomationProperties.Name="Cycle Steps">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.Stage}" Width="112" Binding="{Binding Stage, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTemplateColumn Header="{loc:Tr Common.Status}" Width="82">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding Status, Mode=OneWay}" FontWeight="SemiBold">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                                                                        <Setter Property="Foreground" Value="{StaticResource PassBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Status}" Value="Missing Info"><Setter Property="Foreground" Value="{StaticResource FailBrush}" /></DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Status}" Value="Unchecked"><Setter Property="Foreground" Value="{StaticResource MutedBrush}" /></DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.SourceSheet}" Width="104" Binding="{Binding Sheet, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Common.Row}" Width="40" Binding="{Binding Row, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Col.Function}" Width="90" Binding="{Binding Function, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Common.Type}" Width="104" Binding="{Binding Type, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.CanCmd}" Width="210" Binding="{Binding Command, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.LimitMin}" Width="72" Binding="{Binding Min, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.LimitMax}" Width="72" Binding="{Binding Max, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Common.Unit}" Width="44" Binding="{Binding Unit, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.MissingInfo}" Width="150" Binding="{Binding Need, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                                <DataGridTextColumn Header="{loc:Tr Main.Cycle.Col.Reason}" Width="*" MinWidth="320" Binding="{Binding Reason, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </Grid>
+                                </DockPanel>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" />
+
+            <!-- 右侧 丰柯科技品牌标识、实时状态与 Function 列表/树栏（1:1 Main.vi） -->
+            <Border Grid.Column="2" Background="#EFF2F6" BorderBrush="#9FA9B8" BorderThickness="1" Padding="8">
+                <DockPanel>
+                    <!-- 丰柯科技品牌标识框 -->
+                    <Border DockPanel.Dock="Top" Background="White" BorderBrush="#9FA9B8" BorderThickness="1" CornerRadius="1" Padding="10,7" Margin="0,0,0,8">
+                        <Image Source="Assets/FigKeyLogo.png"
+                               Height="64"
+                               MaxWidth="180"
+                               Stretch="Uniform"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               AutomationProperties.Name="FigKey logo" />
+                    </Border>
+
+                    <!-- 上方 5 个经典 LabVIEW 状态字段 -->
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="{loc:Tr Main.Side.TestCase}" Style="{StaticResource TelemetryLabel}" />
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource TelemetryBox}" ToolTip="{Binding ScriptToolTip}">
+                                <TextBlock Text="{Binding ScriptName}" Style="{StaticResource TelemetryValue}" />
+                            </Border>
+                            <Button Grid.Column="1" Content="📂" Width="26" Height="24" Margin="4,0,0,0" Style="{StaticResource ToolButton}" Padding="0"
+                                    Command="{Binding LoadScriptCommand}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"
+                                    ToolTip="{loc:Tr Main.Side.LoadScriptTip}" />
+                        </Grid>
+
+                        <TextBlock Text="{loc:Tr Main.Side.CurrentStep}" Style="{StaticResource TelemetryLabel}" />
+                        <Border Style="{StaticResource TelemetryBox}" Margin="0,0,0,6">
+                            <TextBlock Text="{Binding CurrentStepCounterText}" Style="{StaticResource TelemetryValue}" />
+                        </Border>
+
+                        <TextBlock Text="{loc:Tr Main.Side.CurrentStatus}" Style="{StaticResource TelemetryLabel}" />
+                        <Border Style="{StaticResource TelemetryBox}" Margin="0,0,0,6">
+                            <TextBlock Text="{Binding CurrentStatusDisplay}" Style="{StaticResource TelemetryValue}" FontWeight="SemiBold"
+                                       Foreground="{Binding OverallText, Converter={StaticResource LevelBrush}}" />
+                        </Border>
+
+                        <TextBlock Text="{loc:Tr Main.Side.CurrentModule}" Style="{StaticResource TelemetryLabel}" />
+                        <Border Style="{StaticResource TelemetryBox}" Margin="0,0,0,6" Visibility="{Binding IsSingleDut, Converter={StaticResource BoolVisible}}">
+                            <TextBlock Text="{Binding CurrentModuleDisplay}" Style="{StaticResource TelemetryValue}" />
+                        </Border>
+                        <ComboBox Height="24" Margin="0,0,0,6" VerticalContentAlignment="Center"
+                                  Visibility="{Binding IsDv, Converter={StaticResource BoolVisible}}"
+                                  AutomationProperties.Name="Select Station"
+                                  ItemsSource="{Binding Stations}" DisplayMemberPath="DisplayName"
+                                  IsSynchronizedWithCurrentItem="False" SelectedItem="{Binding SelectedStation, Mode=TwoWay}" />
+
+                        <TextBlock Text="{loc:Tr Main.Side.CurrentTestStep}" Style="{StaticResource TelemetryLabel}" />
+                        <Border Style="{StaticResource TelemetryBox}" Margin="0,0,0,8">
+                            <TextBlock Text="{Binding CurrentItemText}" Style="{StaticResource TelemetryValue}" ToolTip="{Binding CurrentItemText}" />
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 六工位结果矩阵快捷入口 -->
+                    <Button DockPanel.Dock="Bottom" Content="{loc:Tr Main.Side.MatrixBtn}" Height="24" Margin="0,6,0,0"
+                            Command="{Binding ShowStationsTabCommand}" Style="{StaticResource ToolButton}"
+                            Visibility="{Binding IsDv, Converter={StaticResource BoolVisible}}" />
+
+                    <!-- Function 列表（1:1 LabVIEW 分组清单，当前高亮亮黄色 #FFE600；支持切到详细测试树） -->
+                    <Border Background="White" BorderBrush="#8F9BB0" BorderThickness="1">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Background="#E4E7EE" BorderBrush="#C2C9D6" BorderThickness="0,0,0,1" Padding="6,3">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button Content="{loc:Tr Main.Side.Tree}" Command="{Binding ToggleSidebarTreeCommand}" Style="{StaticResource ToolButton}"
+                                                Height="18" Padding="6,0" Margin="0" FontSize="10.5" ToolTip="{loc:Tr Main.Side.TreeTip}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:Tr Main.Side.Function}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" Foreground="#111827" />
+                                </DockPanel>
+                            </Border>
+
+                            <Grid>
+                                <!-- 模式 A：1:1 LabVIEW Function 分组 ListBox（默认） -->
+                                <ListBox x:Name="FunctionGroupListBox" ItemsSource="{Binding SidebarFunctionGroups}" BorderThickness="0" Background="White" Padding="2"
+                                         Visibility="{Binding ShowStepTreeInSidebar, Converter={StaticResource BoolHidden}}"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                            <Setter Property="Padding" Value="0" />
+                                            <Setter Property="Margin" Value="0,1" />
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="6,2.5" CornerRadius="1">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                <Setter Property="Background" Value="#FFE600" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <DockPanel>
+                                                    <Ellipse Width="7" Height="7" DockPanel.Dock="Right" Margin="4,0,0,0" VerticalAlignment="Center"
+                                                             Fill="{Binding Status, Converter={StaticResource StatusBrush}}" />
+                                                    <TextBlock Text="{Binding RuntimeBadge}" DockPanel.Dock="Right" Margin="4,0,2,0"
+                                                               FontSize="10.5" FontWeight="Bold" Foreground="#B91C1C" VerticalAlignment="Center"
+                                                               Visibility="{Binding HasRuntimeBadge, Converter={StaticResource BoolVisible}}" />
+                                                    <TextBlock Text="{Binding Title}" FontSize="12" Foreground="#111827" TextTrimming="CharacterEllipsis">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <!-- 模式 B：完整可勾选、支持双击调参与右键单步执行的测试树 -->
+                                <TreeView x:Name="Tree" ItemsSource="{Binding SidebarNodes}" BorderThickness="0" Background="White" Padding="2"
+                                          Visibility="{Binding ShowStepTreeInSidebar, Converter={StaticResource BoolVisible}}"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                          SelectedItemChanged="Tree_SelectedItemChanged" VirtualizingPanel.IsVirtualizing="True"
+                                          PreviewMouseDown="Tree_PreviewMouseDown" PreviewKeyDown="Tree_PreviewKeyDown"
+                                          ContextMenuOpening="Tree_ContextMenuOpening">
+                                    <TreeView.ItemContainerStyle>
+                                        <Style TargetType="TreeViewItem">
+                                            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                                            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                                            <Setter Property="Padding" Value="0,1" />
+                                        </Style>
+                                    </TreeView.ItemContainerStyle>
+                                    <TreeView.ItemTemplate>
+                                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                            <Border CornerRadius="2" Padding="3,1">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsMultiSelected}" Value="True">
+                                                                <Setter Property="Background" Value="#D6E9FF" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                <Setter Property="Background" Value="#FFE600" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <StackPanel.ContextMenu>
+                                                        <ContextMenu Opened="TestItemMenu_Opened"
+                                                                     DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                            <MenuItem Header="{loc:Tr Main.Side.RunThisItem}" Command="{Binding RunCommand}" CommandParameter="{Binding}" />
+                                                        </ContextMenu>
+                                                    </StackPanel.ContextMenu>
+                                                    <Ellipse Width="7" Height="7" Margin="4,0,4,0" VerticalAlignment="Center" Fill="{Binding Status, Converter={StaticResource StatusBrush}}" />
+                                                    <TextBlock Text="{Binding Display}" ToolTip="{Binding Display}" VerticalAlignment="Center" FontSize="11.5"
+                                                               MaxWidth="210" TextTrimming="CharacterEllipsis"
+                                                               MouseLeftButtonDown="TestItem_MouseLeftButtonDown">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsItem}" Value="False"><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True"><Setter Property="FontWeight" Value="Bold" /></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Border>
+                                        </HierarchicalDataTemplate>
+                                    </TreeView.ItemTemplate>
+                                </TreeView>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

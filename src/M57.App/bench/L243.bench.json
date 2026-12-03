@@ -1,0 +1,177 @@
+{
+  "note": "L243 / SGM8397 LabVIEW full bench configuration (UDS nodes 2/3/4, RSU/DIO/AI, LVDS, Switch/SSH/TSN, LIN, CANDBC).",
+  "enableLabViewSteps": true,
+  "canBitrate": 500000,
+  "canDataBitrate": 2000000,
+  "udsNodes": {
+    "2": {
+      "confirmed": false,
+      "description": "UDS2 = 8775 (IDC) DoCAN",
+      "canChannel": 2,
+      "requestId": "0x0",
+      "responseId": "0x0",
+      "functionalId": "0x0",
+      "txDataLength": 64,
+      "padding": "0x55",
+      "stMinMs": 0,
+      "p2ClientMs": 60,
+      "p2StarClientMs": 5000
+    },
+    "3": {
+      "confirmed": false,
+      "description": "UDS3 = 8650 (ADAS) DoCAN",
+      "canChannel": 3,
+      "requestId": "0x0",
+      "responseId": "0x0",
+      "functionalId": "0x0",
+      "txDataLength": 64,
+      "padding": "0x55",
+      "stMinMs": 0,
+      "p2ClientMs": 60,
+      "p2StarClientMs": 5000
+    },
+    "4": {
+      "confirmed": false,
+      "description": "UDS4 = ADAS2 / BMC DoCAN",
+      "canChannel": 4,
+      "requestId": "0x0",
+      "responseId": "0x0",
+      "functionalId": "0x0",
+      "txDataLength": 64,
+      "padding": "0x55",
+      "stMinMs": 0,
+      "p2ClientMs": 60,
+      "p2StarClientMs": 5000
+    }
+  },
+  "dbc": {
+    "path": "",
+    "canChannel": 1,
+    "timeoutMs": 1000
+  },
+  "power": {
+    "confirmed": false,
+    "relayAddress": "",
+    "lines": {
+      "ACC": {
+        "onCommand": "",
+        "offCommand": ""
+      },
+      "IG1": {
+        "onCommand": "",
+        "offCommand": ""
+      },
+      "VBAT1": {
+        "onCommand": "",
+        "offCommand": ""
+      },
+      "VBAT2": {
+        "onCommand": "",
+        "offCommand": ""
+      },
+      "VBAT3": {
+        "onCommand": "",
+        "offCommand": ""
+      },
+      "VBAT4": {
+        "onCommand": "",
+        "offCommand": ""
+      }
+    },
+    "settleMs": 500,
+    "normalEnd": {
+      "powerOutput": "Off",
+      "relays": "Off"
+    },
+    "abortEnd": {
+      "powerOutput": "Off",
+      "relays": "Off"
+    }
+  },
+  "stations": [
+    {
+      "dut": "DUT1",
+      "canChannels": [],
+      "legacyCameraTimingCards": {
+        "4": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.15"
+        },
+        "5": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.16"
+        }
+      }
+    },
+    {
+      "dut": "DUT2",
+      "canChannels": [],
+      "legacyCameraTimingCards": {
+        "4": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.25"
+        },
+        "5": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.26"
+        }
+      }
+    },
+    {
+      "dut": "DUT3",
+      "canChannels": [],
+      "legacyCameraTimingCards": {
+        "4": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.35"
+        },
+        "5": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.36"
+        }
+      }
+    },
+    {
+      "dut": "DUT4",
+      "canChannels": [],
+      "legacyCameraTimingCards": {
+        "4": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.45"
+        },
+        "5": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.46"
+        }
+      }
+    },
+    {
+      "dut": "DUT5",
+      "canChannels": [],
+      "legacyCameraTimingCards": {
+        "4": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.55"
+        },
+        "5": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.56"
+        }
+      }
+    },
+    {
+      "dut": "DUT6",
+      "canChannels": [],
+      "legacyCameraTimingCards": {
+        "4": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.65"
+        },
+        "5": {
+          "localIp": "192.168.245.99",
+          "serverIp": "192.168.245.66"
+        }
+      }
+    }
+  ]
+}

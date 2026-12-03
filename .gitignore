@@ -1,0 +1,32 @@
+# Visual Studio / IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.cache
+
+# Build & publish outputs
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+artifacts/
+publish_patch*/
+publish_patch*.zip
+TestResults/
+*.nupkg
+*.snupkg
+*.tmp
+*.bak
+
+# Runtime data, logs, SQLite databases, generated reports
+results.db
+results.db-*
+logs/
+TestLog/
+Reports/
+*.m57test.bak
+
+# Preserve shipped sample scripts, reports, and vendor binaries
+!samples/**
+!third_party/**

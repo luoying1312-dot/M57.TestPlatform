@@ -1,0 +1,56 @@
+<Window x:Class="M57.App.TestItemParametersWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:M57.App.Localization"
+        Title="{loc:Tr Param.Title}" Width="580" SizeToContent="Height" MinWidth="440" MinHeight="360" MaxHeight="680"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="{StaticResource WindowBrush}"
+        FontFamily="Microsoft YaHei UI" FontSize="12.5" UseLayoutRounding="True">
+    <Border Style="{StaticResource Card}" Margin="12">
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="{loc:Tr Param.Title}" Style="{StaticResource SectionTitle}" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding ItemTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding ItemMeta}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                <Button IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" Content="{loc:Tr Param.Apply}" Command="{Binding ApplyParamsCommand}" Style="{StaticResource PrimaryButton}" />
+                <Button IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" Content="{loc:Tr Param.Reset}" Command="{Binding ResetParamsCommand}" Style="{StaticResource ToolButton}" />
+                <Button Content="{Binding RunNodeLabel}" Click="Run_Click" Style="{StaticResource ToolButton}"
+                        IsEnabled="{Binding CanRunSelectedItem}" />
+                <Button Content="{loc:Tr Common.Close}" IsCancel="True" Style="{StaticResource ToolButton}" />
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ItemSelected, Converter={StaticResource BoolVisible}}">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr Param.Acceptance}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                    <TextBlock Text="{Binding ItemAcceptance}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <TextBlock Text="{loc:Tr Param.Implementation}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                    <TextBlock Text="{Binding ItemDescription}" TextWrapping="Wrap" Margin="0,2,0,8" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="{loc:Tr Param.Limits}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Visibility="{Binding LimitRows.Count, Converter={StaticResource BoolVisible}, ConverterParameter=count}" />
+                    <ItemsControl ItemsSource="{Binding LimitRows}" Margin="0,2,0,8">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate><TextBlock Text="{Binding StringFormat=• {0}}" TextWrapping="Wrap" FontSize="12" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{loc:Tr Param.Editable}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,4" />
+                    <DataGrid ItemsSource="{Binding ParamRows}" IsReadOnly="{Binding IsRunning}" RowHeight="NaN" MinRowHeight="26" MaxHeight="330" CanUserSortColumns="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{loc:Tr Param.Col.Parameter}" Width="110" IsReadOnly="True" Binding="{Binding Key, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                            <DataGridTextColumn Header="{loc:Tr Param.Col.Value}" Width="*" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="Wrap" />
+                                        <Setter Property="Margin" Value="6,3" />
+                                        <Setter Property="FontFamily" Value="Consolas, Microsoft YaHei UI" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="{loc:Tr Param.Timeout}" Style="{StaticResource FieldLabel}" />
+                        <TextBox IsReadOnly="{Binding IsRunning}" Text="{Binding ItemTimeout, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left" />
+                    </DockPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>
+

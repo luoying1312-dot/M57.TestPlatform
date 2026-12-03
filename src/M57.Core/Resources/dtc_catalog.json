@@ -1,0 +1,337 @@
+[
+  {
+    "code": "910000",
+    "display": "B110000",
+    "description": "Internal electronic component fault"
+  },
+  {
+    "code": "97FF00",
+    "display": "B17FF00",
+    "description": "Hardware ID fault"
+  },
+  {
+    "code": "923C4B",
+    "display": "B123C4B",
+    "description": "SoC temperature above threshold"
+  },
+  {
+    "code": "923C00",
+    "display": "B123C00",
+    "description": "SoC temperature below threshold"
+  },
+  {
+    "code": "922000",
+    "display": "B122000",
+    "description": "Image acquisition fault"
+  },
+  {
+    "code": "922C00",
+    "display": "B122C00",
+    "description": "Camera communication fault"
+  },
+  {
+    "code": "D47087",
+    "display": "U147087",
+    "description": "Network connection lost between main controller and head unit"
+  },
+  {
+    "code": "D47100",
+    "display": "U147100",
+    "description": "Internal software fault"
+  },
+  {
+    "code": "922E54",
+    "display": "B122E54",
+    "description": "Camera calibration missing. Forward vision function degraded."
+  },
+  {
+    "code": "922E46",
+    "display": "B122E46",
+    "description": "Invalid camera calibration data. Forward vision function degraded."
+  },
+  {
+    "code": "922E96",
+    "display": "B122E96",
+    "description": "Camera fault. Forward vision function degraded."
+  },
+  {
+    "code": "923505",
+    "display": "B123505",
+    "description": "Camera calibration data does not match the camera. Forward vision function degraded."
+  },
+  {
+    "code": "973045",
+    "display": "B173045",
+    "description": "Flash memory fault"
+  },
+  {
+    "code": "972F00",
+    "display": "B172F00",
+    "description": "Hardware ID fault"
+  },
+  {
+    "code": "96E34B",
+    "display": "B16E34B",
+    "description": "Main board temperature above threshold"
+  },
+  {
+    "code": "96E44B",
+    "display": "B16E44B",
+    "description": "Sensor board temperature above threshold"
+  },
+  {
+    "code": "96E300",
+    "display": "B16E300",
+    "description": "Main board temperature below threshold"
+  },
+  {
+    "code": "96E400",
+    "display": "B16E400",
+    "description": "Sensor board temperature below threshold"
+  },
+  {
+    "code": "96F917",
+    "display": "B16F917",
+    "description": "ECU internal supply overvoltage"
+  },
+  {
+    "code": "96F916",
+    "display": "B16F916",
+    "description": "ECU internal supply undervoltage"
+  },
+  {
+    "code": "96E617",
+    "display": "B16E617",
+    "description": "Main supply overvoltage"
+  },
+  {
+    "code": "96E616",
+    "display": "B16E616",
+    "description": "Main supply undervoltage"
+  },
+  {
+    "code": "970B00",
+    "display": "B170B00",
+    "description": "ON signal fault"
+  },
+  {
+    "code": "96E819",
+    "display": "B16E819",
+    "description": "Heater overcurrent"
+  },
+  {
+    "code": "96E817",
+    "display": "B16E817",
+    "description": "Heater overvoltage"
+  },
+  {
+    "code": "96E816",
+    "display": "B16E816",
+    "description": "Heater undervoltage"
+  },
+  {
+    "code": "C07A88",
+    "display": "U007A88",
+    "description": "CAN FD bus off"
+  },
+  {
+    "code": "D42700",
+    "display": "U142700",
+    "description": "Watchdog monitoring"
+  },
+  {
+    "code": "D30687",
+    "display": "U130687",
+    "description": "Lost communication with BCM"
+  },
+  {
+    "code": "D30682",
+    "display": "U130682",
+    "description": "Invalid BCM alive signal"
+  },
+  {
+    "code": "D30683",
+    "display": "U130683",
+    "description": "Invalid BCM checksum signal"
+  },
+  {
+    "code": "D30E82",
+    "display": "U130E82",
+    "description": "Invalid ACU alive signal"
+  },
+  {
+    "code": "D30E87",
+    "display": "U130E87",
+    "description": "Lost communication with ACU"
+  },
+  {
+    "code": "D30E83",
+    "display": "U130E83",
+    "description": "ACU checksum error"
+  },
+  {
+    "code": "D31082",
+    "display": "U131082",
+    "description": "Invalid EPS alive signal"
+  },
+  {
+    "code": "D31087",
+    "display": "U131087",
+    "description": "Lost communication with EPS"
+  },
+  {
+    "code": "D31083",
+    "display": "U131083",
+    "description": "EPS checksum error"
+  },
+  {
+    "code": "D30082",
+    "display": "U130082",
+    "description": "Invalid VCU alive signal"
+  },
+  {
+    "code": "D30087",
+    "display": "U130087",
+    "description": "Lost communication with VCU"
+  },
+  {
+    "code": "D30083",
+    "display": "U130083",
+    "description": "VCU checksum error"
+  },
+  {
+    "code": "D39387",
+    "display": "U139387",
+    "description": "Lost communication with DDS"
+  },
+  {
+    "code": "970E4A",
+    "display": "B170E4A",
+    "description": "Product model does not match end-of-line configuration"
+  },
+  {
+    "code": "DF0000",
+    "display": "U1F0000",
+    "description": "VIN has not been written"
+  },
+  {
+    "code": "DF8000",
+    "display": "U1F8000",
+    "description": "Security handshake with HPCBCM failed"
+  },
+  {
+    "code": "DFC000",
+    "display": "U1FC000",
+    "description": "Security handshake with HPCBCM timed out"
+  },
+  {
+    "code": "920200",
+    "display": "B120200",
+    "description": "Brake system fault"
+  },
+  {
+    "code": "920600",
+    "display": "B120600",
+    "description": "EPS fault"
+  },
+  {
+    "code": "920829",
+    "display": "B120829",
+    "description": "Invalid EPS angular velocity signal"
+  },
+  {
+    "code": "920929",
+    "display": "B120929",
+    "description": "Invalid EPS angle signal"
+  },
+  {
+    "code": "920A29",
+    "display": "B120A29",
+    "description": "Invalid EPS torque signal"
+  },
+  {
+    "code": "920B54",
+    "display": "B120B54",
+    "description": "EPS calibration missing"
+  },
+  {
+    "code": "920C00",
+    "display": "B120C00",
+    "description": "EPS did not respond to LKA"
+  },
+  {
+    "code": "920D29",
+    "display": "B120D29",
+    "description": "Invalid left rear wheel speed signal"
+  },
+  {
+    "code": "920E29",
+    "display": "B120E29",
+    "description": "Invalid right rear wheel speed signal"
+  },
+  {
+    "code": "921229",
+    "display": "B121229",
+    "description": "Invalid master cylinder pressure signal"
+  },
+  {
+    "code": "921329",
+    "display": "B121329",
+    "description": "VCU detected an invalid ACC message"
+  },
+  {
+    "code": "921400",
+    "display": "B121400",
+    "description": "IBC did not respond to ACC"
+  },
+  {
+    "code": "921500",
+    "display": "B121500",
+    "description": "IBC did not respond to AEB"
+  },
+  {
+    "code": "921629",
+    "display": "B121629",
+    "description": "Invalid yaw rate signal"
+  },
+  {
+    "code": "921700",
+    "display": "B121700",
+    "description": "EPB system fault"
+  },
+  {
+    "code": "D02086",
+    "display": "U102086",
+    "description": "Invalid vehicle speed signal"
+  },
+  {
+    "code": "D31182",
+    "display": "U131182",
+    "description": "Lost communication with IBC"
+  },
+  {
+    "code": "D31187",
+    "display": "U131187",
+    "description": "Invalid IBC alive signal"
+  },
+  {
+    "code": "D31183",
+    "display": "U131183",
+    "description": "Invalid IBC checksum signal"
+  },
+  {
+    "code": "D31184",
+    "display": "U131184",
+    "description": "Invalid IBC signal"
+  },
+  {
+    "code": "910001",
+    "display": "B110001",
+    "description": "CMOS sensor fault"
+  },
+  {
+    "code": "D32082",
+    "display": "U132082",
+    "description": "Vehicle Dynamic Fault"
+  }
+]
