@@ -137,8 +137,7 @@ public partial class MainViewModel
     public string BenchPath => Path.Combine(_profilesDir, BenchConfig.FileName);
     public string TestLogDir => ReportService.GetDirectoryPath(Project.ReportDirectory);
 
-    public static string SystemVersion =>
-        "FigKeyTestSuite_V" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0");
+    public static string SystemVersion => "FigKeyTestSuite_" + SoftwareVersionBadge;
 
     // ============================ 台架配置 ============================
 

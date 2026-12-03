@@ -563,9 +563,7 @@
                                         <Separator />
                                         <MenuItem Header="{loc:Tr Main.Menu.PauseResume}" Command="{Binding PauseResumeCommand}" IsEnabled="{Binding CanPause}" />
                                         <Separator />
-                                        <MenuItem Header="{loc:Tr Main.Menu.LoadTestScript}" Command="{Binding LoadScriptCommand}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
                                         <MenuItem Header="{loc:Tr Main.Menu.ReloadScript}" Command="{Binding ReloadScriptCommand}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
-                                        <MenuItem Header="{loc:Tr Main.Menu.LoadCycleScript}" Command="{Binding LoadCycleScriptCommand}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
                                         <MenuItem Header="{loc:Tr Main.Menu.EditScript}" Click="EditScript_Click" />
                                         <MenuItem Header="{loc:Tr Main.Menu.NiMax}" Click="OpenNiMax_Click" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
                                         <MenuItem Header="{loc:Tr Main.Menu.OpenScriptsFolder}" Command="{Binding OpenScriptsDirCommand}" />
@@ -703,7 +701,7 @@
                         </Grid>
                     </Border>
 
-                    <!-- 主标签页区：1:1 Module 1..6 (光泽 LED) + Version: CCU_V1.7（6工位总览/Waveform 等二级页签 6..12 仅在查看时显现头标） -->
+                    <!-- 主标签页区：1:1 Module 1..6 (光泽 LED) + Version 徽章（跟随软件版本号，6工位总览/Waveform 等二级页签 6..12 仅在查看时显现头标） -->
                     <Grid Margin="4">
                         <!-- 右上角 Version 蓝色标签 + 二级页面快速返回 -->
                         <StackPanel Panel.ZIndex="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,6,0">
@@ -1591,18 +1589,9 @@
                     <!-- 上方 5 个经典 LabVIEW 状态字段 -->
                     <StackPanel DockPanel.Dock="Top">
                         <TextBlock Text="{loc:Tr Main.Side.TestCase}" Style="{StaticResource TelemetryLabel}" />
-                        <Grid Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource TelemetryBox}" ToolTip="{Binding ScriptToolTip}">
-                                <TextBlock Text="{Binding ScriptName}" Style="{StaticResource TelemetryValue}" />
-                            </Border>
-                            <Button Grid.Column="1" Content="📂" Width="26" Height="24" Margin="4,0,0,0" Style="{StaticResource ToolButton}" Padding="0"
-                                    Command="{Binding LoadScriptCommand}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"
-                                    ToolTip="{loc:Tr Main.Side.LoadScriptTip}" />
-                        </Grid>
+                        <Border Style="{StaticResource TelemetryBox}" Margin="0,0,0,6" ToolTip="{Binding ScriptToolTip}">
+                            <TextBlock Text="{Binding ScriptName}" Style="{StaticResource TelemetryValue}" />
+                        </Border>
 
                         <TextBlock Text="{loc:Tr Main.Side.CurrentStep}" Style="{StaticResource TelemetryLabel}" />
                         <Border Style="{StaticResource TelemetryBox}" Margin="0,0,0,6">

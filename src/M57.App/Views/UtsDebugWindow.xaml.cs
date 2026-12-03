@@ -782,6 +782,9 @@ public partial class UtsDebugWindow : Window
 
         CloseDisplayArchive();
 
+        // 若前面的清理全部同步完成，当前仍处于 WM_CLOSE / OnClosing 调用栈内；
+        // 先让出 Dispatcher 帧退出本次 Closing，再二次触发真正的 Close()。
+        await System.Windows.Threading.Dispatcher.Yield();
         _closeReady = true;
         Close();
     }

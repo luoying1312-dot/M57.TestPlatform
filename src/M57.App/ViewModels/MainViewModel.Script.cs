@@ -391,7 +391,8 @@ public partial class MainViewModel
 
     /// <summary>
     /// 工位是否允许手动或调试操作（循环测试、未暂停的自动运行）。
-    /// 这里不判断管理员。操作员名称、CurrentUserRole、AccessLevel 都不是凭据。
+    /// 这里不判断管理员。调试授权来自 <see cref="M57.Core.Data.AdminSession"/> 的密码校验结果。
+    /// 操作员名称、CurrentUserRole、AccessLevel 仍只是标签，不是凭据。
     /// 调试窗口的命令走 <see cref="EnterStationDebugAsync"/> 和带 <see cref="DebugSession"/> 的入口。
     /// </summary>
     internal bool CanDebugStation(int? stationIndex, out string blockReason)
