@@ -135,9 +135,9 @@
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="{loc:Tr Main.Col.Function}" Binding="{Binding Function}" Width="74" />
                                             <DataGridTextColumn Header="{loc:Tr Common.Type}" Binding="{Binding Type}" Width="66" FontFamily="Consolas, Microsoft YaHei UI" />
-                                            <DataGridTextColumn Header="{loc:Tr Main.Col.StepNo}" Binding="{Binding StepNo}" Width="96" />
-                                            <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="88" FontFamily="Consolas, Microsoft YaHei UI" />
-                                            <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="*" FontFamily="Consolas, Microsoft YaHei UI" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.Col.StepNo}" Binding="{Binding StepNo}" Width="1.6*" MinWidth="96" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="*" MinWidth="80" FontFamily="Consolas, Microsoft YaHei UI" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="*" MinWidth="80" FontFamily="Consolas, Microsoft YaHei UI" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </TabItem>
@@ -290,10 +290,10 @@
                                   BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource PanelBrush}"
                                   RowHeight="24" FontSize="11">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{loc:Tr Main.Col.StepNo}" Binding="{Binding StepNo}" Width="140" />
-                                <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="135" FontFamily="Consolas, Microsoft YaHei UI" />
-                                <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="135" FontFamily="Consolas, Microsoft YaHei UI" />
-                                <DataGridTextColumn Header="{loc:Tr Main.Col.Data}" Binding="{Binding Data}" Width="*" FontFamily="Consolas, Microsoft YaHei UI" />
+                                <DataGridTextColumn Header="{loc:Tr Main.Col.StepNo}" Binding="{Binding StepNo}" Width="1.5*" MinWidth="120" />
+                                <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="1.2*" MinWidth="100" FontFamily="Consolas, Microsoft YaHei UI" />
+                                <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="1.2*" MinWidth="100" FontFamily="Consolas, Microsoft YaHei UI" />
+                                <DataGridTextColumn Header="{loc:Tr Main.Col.Data}" Binding="{Binding Data}" Width="1.4*" MinWidth="100" FontFamily="Consolas, Microsoft YaHei UI" />
                                 <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMin}" Binding="{Binding LimitMin}" Width="72" />
                                 <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMax}" Binding="{Binding LimitMax}" Width="72" />
                                 <DataGridTextColumn Header="{loc:Tr Common.Unit}" Binding="{Binding Unit}" Width="52" />
