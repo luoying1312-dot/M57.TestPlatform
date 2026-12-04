@@ -19,8 +19,8 @@
             <Setter Property="Padding" Value="12,0" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
-            <Setter Property="Background" Value="#E4F0FD" />
-            <Setter Property="BorderBrush" Value="#91B5DA" />
+            <Setter Property="Background" Value="{StaticResource AccentLightBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource RunBrush}" />
         </Style>
         <Style x:Key="NiChipButton" TargetType="Button" BasedOn="{StaticResource ToolButton}">
             <Setter Property="Height" Value="22" />
@@ -31,13 +31,14 @@
             <Setter Property="Background" Value="{StaticResource WindowBrush}" />
         </Style>
         <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="Height" Value="24" />
+            <Setter Property="Height" Value="26" />
             <Setter Property="Padding" Value="5,2" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
         </Style>
         <Style TargetType="ComboBox">
-            <Setter Property="Height" Value="24" />
+            <Setter Property="Height" Value="26" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style x:Key="NiSectionHeader" TargetType="Border">
@@ -61,24 +62,23 @@
         </Style>
         <Style x:Key="NiPassBadge" TargetType="Border" BasedOn="{StaticResource NiStatusBadge}">
             <Setter Property="Background" Value="#E5F3E9" />
-            <Setter Property="TextElement.Foreground" Value="#17663D" />
+            <Setter Property="TextElement.Foreground" Value="{StaticResource PassBrush}" />
         </Style>
         <Style x:Key="NiFailBadge" TargetType="Border" BasedOn="{StaticResource NiStatusBadge}">
             <Setter Property="Background" Value="#FCE8E8" />
-            <Setter Property="TextElement.Foreground" Value="#991B1B" />
+            <Setter Property="TextElement.Foreground" Value="{StaticResource FailBrush}" />
         </Style>
     </Window.Resources>
 
     <DockPanel Background="{StaticResource WindowBrush}">
-        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#C5CCD8" BorderThickness="0,0,0,1" Padding="14,7">
+        <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,7">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{loc:Tr NiMax.Heading}" FontSize="24" FontWeight="SemiBold"
-                           Foreground="#111827" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           FontFamily="Segoe UI, Microsoft YaHei UI" />
+                <TextBlock Grid.Column="0" Text="{loc:Tr NiMax.Heading}" FontSize="20" FontWeight="SemiBold"
+                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
                     <Border x:Name="ConflictBadgeBorder" Style="{StaticResource NiStatusBadge}">
                         <TextBlock x:Name="ConflictBadgeText" FontSize="11" FontWeight="SemiBold" />
@@ -88,7 +88,7 @@
         </Border>
 
         <!-- ==================== Quick Toolbar ==================== -->
-        <Border DockPanel.Dock="Top" Background="#F4F5F8" BorderBrush="#C2C9D6" BorderThickness="0,0,0,1" Padding="10,5">
+        <Border DockPanel.Dock="Top" Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,5">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -120,9 +120,9 @@
         </Border>
 
         <!-- ==================== Footer Status Bar ==================== -->
-        <Border DockPanel.Dock="Bottom" Background="#2185DC" Height="26" Padding="12,0">
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource RunBrush}" Height="26" Padding="12,0">
             <DockPanel>
-                <TextBlock x:Name="FooterPathText" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#E8F1FC" FontSize="11"
+                <TextBlock x:Name="FooterPathText" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentLightBrush}" FontSize="11"
                            Margin="10,0,0,0" MaxWidth="400" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                 <TextBlock x:Name="FooterSummaryText" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" FontSize="11.5"
                            TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
@@ -140,7 +140,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Left Column: My System Device Tree -->
-            <Border Grid.Column="0" Background="White" BorderBrush="#9FA9B8" BorderThickness="1">
+            <Border Grid.Column="0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Style="{StaticResource NiSectionHeader}">
                         <DockPanel>
@@ -173,7 +173,7 @@
             <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE" />
 
             <!-- 中栏：NI-MAX 仪器表 + 6工位通道绑定表 + 34922A.ini 预览 -->
-            <TabControl x:Name="CenterTabs" Grid.Column="2" Background="White" BorderBrush="#9FA9B8" Padding="0">
+            <TabControl x:Name="CenterTabs" Grid.Column="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" Padding="0">
                 <TabItem Padding="8,4">
                     <TabItem.Header>
                         <TextBlock Text="{loc:Tr NiMax.Tab.Bindings}" FontWeight="SemiBold" />
@@ -201,7 +201,7 @@
                                 </Border>
                                 <DataGrid x:Name="NiMaxGrid"
                                           AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single" IsReadOnly="False"
-                                          RowHeight="24" FontSize="11.5" GridLinesVisibility="All" BorderThickness="0"
+                                          RowHeight="26" FontSize="11.5" GridLinesVisibility="All" BorderThickness="0"
                                           HorizontalGridLinesBrush="{StaticResource BorderBrush}" VerticalGridLinesBrush="{StaticResource BorderBrush}"
                                           SelectionChanged="OnNiMaxSelectionChanged" CellEditEnding="OnNiMaxCellEditEnding">
                                     <DataGrid.Columns>
@@ -227,7 +227,7 @@
                                 </Border>
                                 <DataGrid x:Name="StationBindingGrid"
                                           AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single" IsReadOnly="False"
-                                          RowHeight="24" FontSize="11.5" GridLinesVisibility="All" BorderThickness="0"
+                                          RowHeight="26" FontSize="11.5" GridLinesVisibility="All" BorderThickness="0"
                                           HorizontalGridLinesBrush="{StaticResource BorderBrush}" VerticalGridLinesBrush="{StaticResource BorderBrush}"
                                           SelectionChanged="OnStationSelectionChanged" CellEditEnding="OnStationCellEditEnding">
                                     <DataGrid.Columns>
@@ -290,7 +290,7 @@
                 </Grid.RowDefinitions>
 
                 <!-- 右上：当前选中仪器属性卡片 -->
-                <Border Grid.Row="0" Background="White" BorderBrush="#9FA9B8" BorderThickness="1">
+                <Border Grid.Row="0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                     <StackPanel>
                         <Border Style="{StaticResource NiSectionHeader}">
                             <DockPanel>
@@ -318,11 +318,11 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Row="0" Grid.Column="0">
-                                <TextBlock Text="{loc:Tr NiMax.PropAlias}" FontSize="10.5" Foreground="#475569" Margin="0,0,0,2" />
+                                <TextBlock Text="{loc:Tr NiMax.PropAlias}" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,2" />
                                 <TextBox x:Name="PropAliasBox" FontFamily="Consolas, Microsoft YaHei UI" />
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="2">
-                                <TextBlock Text="{loc:Tr NiMax.PropType}" FontSize="10.5" Foreground="#475569" Margin="0,0,0,2" />
+                                <TextBlock Text="{loc:Tr NiMax.PropType}" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,2" />
                                 <ComboBox x:Name="PropTypeCombo" IsEditable="True">
                                     <ComboBoxItem Content="Power" />
                                     <ComboBoxItem Content="DMM" />
@@ -343,21 +343,21 @@
                             </StackPanel>
 
                             <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3">
-                                <TextBlock Text="{loc:Tr NiMax.PropResource}" FontSize="10.5" Foreground="#475569" Margin="0,0,0,2" />
+                                <TextBlock Text="{loc:Tr NiMax.PropResource}" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,2" />
                                 <ComboBox x:Name="PropResourceCombo" IsEditable="True" FontFamily="Consolas, Microsoft YaHei UI" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="4" Grid.Column="0">
-                                <TextBlock Text="{loc:Tr NiMax.PropChannel}" FontSize="10.5" Foreground="#475569" Margin="0,0,0,2" />
+                                <TextBlock Text="{loc:Tr NiMax.PropChannel}" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,2" />
                                 <TextBox x:Name="PropChannelBox" />
                             </StackPanel>
                             <StackPanel Grid.Row="4" Grid.Column="2">
-                                <TextBlock Text="{loc:Tr NiMax.PropModel}" FontSize="10.5" Foreground="#475569" Margin="0,0,0,2" />
+                                <TextBlock Text="{loc:Tr NiMax.PropModel}" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,2" />
                                 <TextBox x:Name="PropModelBox" />
                             </StackPanel>
 
                             <DockPanel Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3">
-                                <TextBlock Text="{loc:Tr Common.Status}" FontSize="10.5" Foreground="#475569" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Tr Common.Status}" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <TextBox x:Name="PropStatusBox" IsReadOnly="True" Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
                                          ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                             </DockPanel>
@@ -371,7 +371,7 @@
                 </Border>
 
                 <!-- Bottom Right: VISA Test Panel Interactive SCPI Console -->
-                <Border Grid.Row="2" Background="White" BorderBrush="#9FA9B8" BorderThickness="1">
+                <Border Grid.Row="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                     <DockPanel>
                         <Border DockPanel.Dock="Top" Style="{StaticResource NiSectionHeader}">
                             <DockPanel>

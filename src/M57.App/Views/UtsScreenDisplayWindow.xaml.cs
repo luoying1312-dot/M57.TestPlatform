@@ -22,10 +22,10 @@ public partial class UtsScreenDisplayWindow : Window
             var card = new Border
             {
                 Margin = new Thickness(4),
-                Background = new SolidColorBrush(Color.FromRgb(0x11, 0x18, 0x27)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x9C, 0xA3, 0xAF)),
+                Background = (Brush)FindResource("TextBrush"),
+                BorderBrush = (Brush)FindResource("BorderBrush"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(2),
+                CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(8),
             };
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
@@ -33,6 +33,7 @@ public partial class UtsScreenDisplayWindow : Window
             {
                 Text = $"DUT_{i} · {channel}",
                 Foreground = Brushes.White,
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
                 FontWeight = FontWeights.Bold,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 0, 0, 6),
@@ -40,7 +41,8 @@ public partial class UtsScreenDisplayWindow : Window
             stack.Children.Add(new TextBlock
             {
                 Text = "1920 × 1080 @ 60Hz · LVDS / SerDes Link Lock",
-                Foreground = new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99)),
+                Foreground = (Brush)FindResource("PassBrush"),
+                FontFamily = new FontFamily("Consolas, Microsoft YaHei UI"),
                 FontSize = 11,
                 HorizontalAlignment = HorizontalAlignment.Center,
             });

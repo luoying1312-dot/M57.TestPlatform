@@ -875,7 +875,7 @@ public partial class UtsManualWindow : Window
         {
             DmcPowerStatusText.Text = "IT6726C • Unavailable";
             DmcPowerStatusText.ToolTip = error;
-            DmcPowerStatusText.Foreground = Brushes.DarkRed;
+            DmcPowerStatusText.Foreground = (Brush)FindResource("FailBrush");
             OutputVoltBox.Text = OutputCurrBox.Text = "—";
         }
         else
@@ -883,8 +883,8 @@ public partial class UtsManualWindow : Window
             DmcPowerStatusText.Text = status.OutputOn ? "IT6726C • Output ON"
                 : status.IsVerifiedOff ? "IT6726C • Output OFF" : "IT6726C • Voltage still present";
             DmcPowerStatusText.ToolTip = "Measured output state. Manual power settings are in Config / System Settings.";
-            DmcPowerStatusText.Foreground = status.OutputOn ? Brushes.DarkGreen
-                : status.IsVerifiedOff ? Brushes.DarkSlateGray : Brushes.DarkRed;
+            DmcPowerStatusText.Foreground = status.OutputOn ? (Brush)FindResource("PassBrush")
+                : status.IsVerifiedOff ? (Brush)FindResource("MutedBrush") : (Brush)FindResource("WarnBrush");
             OutputVoltBox.Text = status.MeasuredVolts.ToString("0.00", CultureInfo.InvariantCulture);
             OutputCurrBox.Text = status.MeasuredAmps.ToString("0.00", CultureInfo.InvariantCulture);
         }

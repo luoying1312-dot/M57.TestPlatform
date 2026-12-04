@@ -3,37 +3,71 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:M57.App.Localization"
         Title="{loc:Tr Debug.Title}" Width="1220" Height="700" MinWidth="980" MinHeight="580"
-        WindowStartupLocation="CenterOwner" Background="#ECEFF4" FontFamily="Microsoft YaHei UI" FontSize="12"
+        WindowStartupLocation="CenterOwner" Background="{StaticResource WindowBrush}"
+        FontFamily="Microsoft YaHei UI" FontSize="12"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
     <Window.Resources>
-        <Style x:Key="LvToolbarBtn" TargetType="Button">
+        <Style x:Key="LvToolbarBtn" TargetType="Button" BasedOn="{StaticResource ToolButton}">
             <Setter Property="Height" Value="28" />
             <Setter Property="Padding" Value="10,0" />
-            <Setter Property="Background" Value="#F1F5F9" />
-            <Setter Property="BorderBrush" Value="#94A3B8" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style x:Key="FieldChip" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Margin" Value="0,1,3,1" />
+            <Setter Property="Padding" Value="6,0" />
+        </Style>
+        <Style x:Key="FieldChipText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="StatusCell" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="6,0" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="Pass">
+                    <Setter Property="Foreground" Value="{StaticResource PassBrush}" />
+                </Trigger>
+                <Trigger Property="Text" Value="Fail">
+                    <Setter Property="Foreground" Value="{StaticResource FailBrush}" />
+                </Trigger>
+                <Trigger Property="Text" Value="Error">
+                    <Setter Property="Foreground" Value="{StaticResource FailBrush}" />
+                </Trigger>
+                <Trigger Property="Text" Value="Warn">
+                    <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
     </Window.Resources>
 
-    <Border Padding="10" Background="#ECEFF4">
-        <Grid Background="#ECEFF4">
+    <Border Padding="12" Background="{StaticResource WindowBrush}">
+        <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- 顶部居中标题 Debug Test + 右侧工位状态提示 -->
             <Grid Grid.Row="0" Margin="0,2,0,8">
-                <TextBlock Text="{loc:Tr Debug.Heading}" FontSize="24" FontWeight="Bold" Foreground="#0F172A"
+                <TextBlock Text="{loc:Tr Debug.Heading}" FontSize="20" FontWeight="SemiBold"
+                           Foreground="{StaticResource AccentBrush}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                 <Border x:Name="RunStateBadge" HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="3" Padding="8,3">
-                    <TextBlock x:Name="RunStateText" Text="{loc:Tr Common.Standby}" FontSize="11" Foreground="#334155" FontWeight="SemiBold" />
+                        Background="{StaticResource AccentLightBrush}" BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="4" Padding="8,3">
+                    <TextBlock x:Name="RunStateText" Text="{loc:Tr Common.Standby}" FontSize="11"
+                               Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" />
                 </Border>
             </Grid>
 
-            <!-- 主双栏内容区 -->
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="460" MinWidth="410" />
@@ -41,8 +75,7 @@
                     <ColumnDefinition Width="*" MinWidth="480" />
                 </Grid.ColumnDefinitions>
 
-                <!-- 左侧卡片：工位选择 / Start-Stop / Step|Function + Send >> / 底部 Type..Response & Current Test Step -->
-                <Border Grid.Column="0" Background="#E9EDF2" BorderBrush="#94A3B8" BorderThickness="1" Padding="7">
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="8">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -50,11 +83,10 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <!-- 顶部工具栏：ModuleX + Reload + Start + Stop -->
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="2,2,2,8" VerticalAlignment="Center">
-                            <ComboBox x:Name="TargetModuleCombo" Width="96" Height="26" SelectedIndex="0"
-                                      FontSize="12" FontWeight="SemiBold" Foreground="#B91C1C" Background="White"
-                                      VerticalContentAlignment="Center" Margin="0,0,6,0"
+                            <ComboBox x:Name="TargetModuleCombo" Width="96" SelectedIndex="0"
+                                      FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource FailBrush}"
+                                      Margin="0,0,6,0"
                                       SelectionChanged="OnTargetModuleChanged">
                                 <ComboBoxItem Content="Module1" />
                                 <ComboBoxItem Content="Module2" />
@@ -66,89 +98,66 @@
 
                             <Button x:Name="BtnReload" Content="🔄" ToolTip="{loc:Tr Debug.ReloadTip}"
                                     Click="OnReloadClick" Style="{StaticResource LvToolbarBtn}"
-                                    Width="28" Height="26" Padding="0" Foreground="#0284C7" FontSize="13" Margin="0,0,18,0" />
+                                    Width="28" Height="26" Padding="0" Margin="0,0,18,0" />
 
                             <Button x:Name="BtnStart" Click="OnStartClick" Style="{StaticResource LvToolbarBtn}"
-                                    Width="76" Height="26" Margin="0,0,10,0" ToolTip="{loc:Tr Debug.StartTip}">
+                                    MinWidth="76" Height="26" Margin="0,0,10,0" ToolTip="{loc:Tr Debug.StartTip}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="▶" Foreground="#16A34A" Margin="0,0,5,0" FontSize="11" VerticalAlignment="Center" />
+                                    <TextBlock Text="▶" Foreground="{StaticResource PassBrush}" Margin="0,0,5,0" FontSize="11" VerticalAlignment="Center" />
                                     <TextBlock Text="{loc:Tr Common.Start}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
                             <Button x:Name="BtnStop" Click="OnStopClick" Style="{StaticResource LvToolbarBtn}"
-                                    Width="76" Height="26" IsEnabled="False" ToolTip="{loc:Tr Debug.StopTip}">
+                                    MinWidth="76" Height="26" IsEnabled="False" ToolTip="{loc:Tr Debug.StopTip}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="■" Foreground="#DC2626" Margin="0,0,5,0" FontSize="11" VerticalAlignment="Center" />
+                                    <TextBlock Text="■" Foreground="{StaticResource FailBrush}" Margin="0,0,5,0" FontSize="11" VerticalAlignment="Center" />
                                     <TextBlock Text="{loc:Tr Common.Stop}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
 
-                        <!-- 中部 TabControl (Step | Function) + 同排 Send >> 按钮 -->
                         <Grid Grid.Row="1">
                             <Button x:Name="BtnSendHeader" Content="{loc:Tr Common.SendArrows}" Click="OnHeaderSendClick"
                                     IsEnabled="False" Panel.ZIndex="2" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                    Margin="126,1,0,0" Width="62" Height="22" FontSize="11" FontWeight="SemiBold"
-                                    Background="#F8FAFC" BorderBrush="#94A3B8" Cursor="Hand"
+                                    Margin="126,1,0,0" MinWidth="62" Height="22" FontSize="11" FontWeight="SemiBold"
+                                    Style="{StaticResource ToolButton}" Padding="8,0"
                                     ToolTip="{loc:Tr Debug.SendTip}" />
 
-                            <TabControl x:Name="LeftModeTabs" Background="White" BorderBrush="#94A3B8">
-                                <!-- Step 列表 (5 列: Function | Type | Step No. | Command | Response) -->
+                            <TabControl x:Name="LeftModeTabs" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}">
                                 <TabItem Header="{loc:Tr Debug.Tab.Step}" Width="56">
                                     <DataGrid x:Name="StepListGrid" AutoGenerateColumns="False" CanUserAddRows="False"
                                               IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow"
                                               HeadersVisibility="Column" GridLinesVisibility="All"
-                                              HorizontalGridLinesBrush="#D5DCE6" VerticalGridLinesBrush="#D5DCE6"
-                                              BorderThickness="0" Background="White" RowHeight="21" FontSize="11"
+                                              HorizontalGridLinesBrush="{StaticResource BorderBrush}" VerticalGridLinesBrush="{StaticResource BorderBrush}"
+                                              BorderThickness="0" Background="{StaticResource PanelBrush}" RowHeight="24" FontSize="11"
                                               SelectionChanged="OnStepSelectionChanged">
-                                        <DataGrid.ColumnHeaderStyle>
-                                            <Style TargetType="DataGridColumnHeader">
-                                                <Setter Property="Background" Value="#C7D2E2" />
-                                                <Setter Property="BorderBrush" Value="#94A3B8" />
-                                                <Setter Property="BorderThickness" Value="0,0,1,1" />
-                                                <Setter Property="Padding" Value="4,3" />
-                                                <Setter Property="FontWeight" Value="SemiBold" />
-                                                <Setter Property="Foreground" Value="#0F172A" />
-                                            </Style>
-                                        </DataGrid.ColumnHeaderStyle>
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="{loc:Tr Main.Col.Function}" Binding="{Binding Function}" Width="74" />
-                                            <DataGridTextColumn Header="{loc:Tr Common.Type}" Binding="{Binding Type}" Width="66" FontFamily="Consolas" />
+                                            <DataGridTextColumn Header="{loc:Tr Common.Type}" Binding="{Binding Type}" Width="66" FontFamily="Consolas, Microsoft YaHei UI" />
                                             <DataGridTextColumn Header="{loc:Tr Main.Col.StepNo}" Binding="{Binding StepNo}" Width="96" />
-                                            <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="88" FontFamily="Consolas" />
-                                            <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="*" FontFamily="Consolas" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="88" FontFamily="Consolas, Microsoft YaHei UI" />
+                                            <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="*" FontFamily="Consolas, Microsoft YaHei UI" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </TabItem>
 
-                                <!-- Function 分组列表 -->
                                 <TabItem Header="{loc:Tr Debug.Tab.Function}" Width="68">
                                     <DataGrid x:Name="FunctionListGrid" AutoGenerateColumns="False" CanUserAddRows="False"
                                               IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow"
                                               HeadersVisibility="Column" GridLinesVisibility="All"
-                                              HorizontalGridLinesBrush="#D5DCE6" VerticalGridLinesBrush="#D5DCE6"
-                                              BorderThickness="0" Background="White" RowHeight="23" FontSize="11.5">
-                                        <DataGrid.ColumnHeaderStyle>
-                                            <Style TargetType="DataGridColumnHeader">
-                                                <Setter Property="Background" Value="#C7D2E2" />
-                                                <Setter Property="BorderBrush" Value="#94A3B8" />
-                                                <Setter Property="BorderThickness" Value="0,0,1,1" />
-                                                <Setter Property="Padding" Value="6,3" />
-                                                <Setter Property="FontWeight" Value="SemiBold" />
-                                            </Style>
-                                        </DataGrid.ColumnHeaderStyle>
+                                              HorizontalGridLinesBrush="{StaticResource BorderBrush}" VerticalGridLinesBrush="{StaticResource BorderBrush}"
+                                              BorderThickness="0" Background="{StaticResource PanelBrush}" RowHeight="26" FontSize="11.5">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="{loc:Tr Main.Col.Function}" Binding="{Binding Function}" Width="*" />
                                             <DataGridTextColumn Header="{loc:Tr Common.Steps}" Binding="{Binding StepCount}" Width="64" />
-                                            <DataGridTextColumn Header="{loc:Tr Common.Status}" Binding="{Binding StatusText}" Width="92" />
+                                            <DataGridTextColumn Header="{loc:Tr Common.Status}" Binding="{Binding StatusText}" Width="92" ElementStyle="{StaticResource StatusCell}" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </TabItem>
                             </TabControl>
                         </Grid>
 
-                        <!-- 底部状态与手输指令区：Type/Step No./Command/Response + Send >> + Current Test Step -->
                         <Grid Grid.Row="2" Margin="0,6,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.45*" />
@@ -156,8 +165,7 @@
                                 <ColumnDefinition Width="0.95*" />
                             </Grid.ColumnDefinitions>
 
-                            <!-- 左半部分：Type / Step No. / Command / Response + Send >> -->
-                            <Border Grid.Column="0" Background="#E2E8F0" BorderBrush="#94A3B8" BorderThickness="1" Padding="4">
+                            <Border Grid.Column="0" Background="{StaticResource AccentLightBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="70" />
@@ -165,55 +173,55 @@
                                         <ColumnDefinition Width="58" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
+                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="26" />
                                     </Grid.RowDefinitions>
 
-                                    <Border Grid.Row="0" Grid.Column="0" Background="#0284C7" Margin="0,1,3,1">
-                                        <TextBlock Text="{loc:Tr Common.Type}" Foreground="White" FontSize="11" FontWeight="SemiBold" Margin="4,0" VerticalAlignment="Center" />
+                                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldChip}">
+                                        <TextBlock Text="{loc:Tr Common.Type}" Style="{StaticResource FieldChipText}" />
                                     </Border>
-                                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="DebugTypeBox" Height="21" FontSize="11" FontFamily="Consolas"
-                                             Background="#F1F5F9" BorderBrush="#94A3B8" VerticalContentAlignment="Center" Margin="0,1" />
+                                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="DebugTypeBox" FontSize="11" FontFamily="Consolas, Microsoft YaHei UI"
+                                             Margin="0,1" />
 
-                                    <Border Grid.Row="1" Grid.Column="0" Background="#0284C7" Margin="0,1,3,1">
-                                        <TextBlock Text="{loc:Tr Main.Col.StepNo}" Foreground="White" FontSize="11" FontWeight="SemiBold" Margin="4,0" VerticalAlignment="Center" />
+                                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource FieldChip}">
+                                        <TextBlock Text="{loc:Tr Main.Col.StepNo}" Style="{StaticResource FieldChipText}" />
                                     </Border>
-                                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="DebugStepNoBox" Height="21" FontSize="11"
-                                             Background="#F1F5F9" BorderBrush="#94A3B8" VerticalContentAlignment="Center" Margin="0,1" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="DebugStepNoBox" FontSize="11"
+                                             Margin="0,1" />
 
-                                    <Border Grid.Row="2" Grid.Column="0" Background="#0284C7" Margin="0,1,3,1">
-                                        <TextBlock Text="{loc:Tr Main.Col.Command}" Foreground="White" FontSize="11" FontWeight="SemiBold" Margin="4,0" VerticalAlignment="Center" />
+                                    <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource FieldChip}">
+                                        <TextBlock Text="{loc:Tr Main.Col.Command}" Style="{StaticResource FieldChipText}" />
                                     </Border>
-                                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="DebugCommandBox" Height="21" FontSize="11" FontFamily="Consolas"
-                                             Background="White" BorderBrush="#64748B" VerticalContentAlignment="Center" Margin="0,1"
+                                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="DebugCommandBox" FontSize="11" FontFamily="Consolas, Microsoft YaHei UI"
+                                             Margin="0,1"
                                              ToolTip="{loc:Tr Debug.CmdTip}" />
 
-                                    <Border Grid.Row="3" Grid.Column="0" Background="#0284C7" Margin="0,1,3,1">
-                                        <TextBlock Text="{loc:Tr Main.Col.Response}" Foreground="White" FontSize="11" FontWeight="SemiBold" Margin="4,0" VerticalAlignment="Center" />
+                                    <Border Grid.Row="3" Grid.Column="0" Style="{StaticResource FieldChip}">
+                                        <TextBlock Text="{loc:Tr Main.Col.Response}" Style="{StaticResource FieldChipText}" />
                                     </Border>
-                                    <TextBox Grid.Row="3" Grid.Column="1" x:Name="DebugResponseBox" Height="21" FontSize="11" FontFamily="Consolas"
-                                             Background="White" BorderBrush="#64748B" VerticalContentAlignment="Center" Margin="0,1" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" x:Name="DebugResponseBox" FontSize="11" FontFamily="Consolas, Microsoft YaHei UI"
+                                             Margin="0,1" />
 
                                     <Button Grid.Row="2" Grid.RowSpan="2" Grid.Column="2" x:Name="BtnDebugSend" Content="{loc:Tr Common.SendArrows}"
                                             Click="OnBottomSendClick" IsEnabled="False" Height="26" VerticalAlignment="Center"
                                             Margin="4,0,0,0" FontSize="11" FontWeight="SemiBold"
-                                            Background="#F8FAFC" BorderBrush="#94A3B8" Cursor="Hand"
+                                            Style="{StaticResource ToolButton}" Padding="4,0"
                                             ToolTip="{loc:Tr Debug.DirectSendTip}" />
                                 </Grid>
                             </Border>
 
-                            <!-- 右半部分：Current Test Step 状态盒 -->
-                            <Border Grid.Column="2" Background="#E2E8F0" BorderBrush="#94A3B8" BorderThickness="1" Padding="4">
+                            <Border Grid.Column="2" Background="{StaticResource AccentLightBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="52" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Border Grid.Column="0" Background="#0284C7" Margin="0,1,4,1" Padding="3">
+                                    <Border Grid.Column="0" Background="{StaticResource AccentBrush}" Margin="0,1,4,1" Padding="3" CornerRadius="4">
                                         <TextBlock Text="{loc:Tr Debug.CurrentTestStep}" Foreground="White" FontSize="11" FontWeight="SemiBold"
-                                                   TextAlignment="Center" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                                   TextAlignment="Center" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                   TextWrapping="Wrap" />
                                     </Border>
                                     <Grid Grid.Column="1">
                                         <Grid.RowDefinitions>
@@ -221,14 +229,14 @@
                                             <RowDefinition Height="*" />
                                             <RowDefinition Height="*" />
                                         </Grid.RowDefinitions>
-                                        <Border Grid.Row="0" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1" Padding="4,1">
+                                        <Border Grid.Row="0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,1" Padding="4,1">
                                             <TextBlock x:Name="CurrentModuleText" Text="Module1" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         </Border>
-                                        <Border Grid.Row="1" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1" Padding="4,1">
+                                        <Border Grid.Row="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,1" Padding="4,1">
                                             <TextBlock x:Name="CurrentFunctionText" Text="-" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         </Border>
-                                        <Border Grid.Row="2" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1" Padding="4,1">
-                                            <TextBlock x:Name="CurrentStepText" Text="{loc:Tr Common.Ready}" FontSize="11" Foreground="#0369A1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <Border Grid.Row="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,1" Padding="4,1">
+                                            <TextBlock x:Name="CurrentStepText" Text="{loc:Tr Common.Ready}" FontSize="11" Foreground="{StaticResource RunBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         </Border>
                                     </Grid>
                                 </Grid>
@@ -237,8 +245,7 @@
                     </Grid>
                 </Border>
 
-                <!-- 右侧卡片：CLEAR / Save / Exit + 8 列结果显示表 -->
-                <Border Grid.Column="2" Background="#E9EDF2" BorderBrush="#94A3B8" BorderThickness="1" Padding="7">
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="8">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -253,55 +260,44 @@
                             </Grid.ColumnDefinitions>
 
                             <Button Grid.Column="0" HorizontalAlignment="Left" Click="OnClearClick"
-                                    Style="{StaticResource LvToolbarBtn}" Width="92">
+                                    Style="{StaticResource LvToolbarBtn}" MinWidth="92">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="🔄" Foreground="#0284C7" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="🔄" Foreground="{StaticResource RunBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="{loc:Tr Common.CLEAR}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
                             <Button Grid.Column="1" Click="OnSaveClick" Margin="0,0,18,0"
-                                    Style="{StaticResource LvToolbarBtn}" Width="92">
+                                    Style="{StaticResource LvToolbarBtn}" MinWidth="92">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="💾" Foreground="#0284C7" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="💾" Foreground="{StaticResource RunBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="{loc:Tr Common.Save}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
                             <Button Grid.Column="2" Click="OnExitClick"
-                                    Style="{StaticResource LvToolbarBtn}" Width="92">
+                                    Style="{StaticResource LvToolbarBtn}" MinWidth="92" Margin="0">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="❎" Foreground="#DC2626" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="❎" Foreground="{StaticResource FailBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="{loc:Tr Common.Exit}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                         </Grid>
 
-                        <!-- 8 列：Step No. | Command | Response | Data | Limit(Min) | Limit(Max) | Unit | Result -->
                         <DataGrid Grid.Row="1" x:Name="DisplayTableGrid" AutoGenerateColumns="False" CanUserAddRows="False"
                                   IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="All"
-                                  HorizontalGridLinesBrush="#D5DCE6" VerticalGridLinesBrush="#D5DCE6"
-                                  BorderBrush="#94A3B8" BorderThickness="1" Background="White"
-                                  RowHeight="21" FontSize="11">
-                            <DataGrid.ColumnHeaderStyle>
-                                <Style TargetType="DataGridColumnHeader">
-                                    <Setter Property="Background" Value="#C7D2E2" />
-                                    <Setter Property="BorderBrush" Value="#94A3B8" />
-                                    <Setter Property="BorderThickness" Value="0,0,1,1" />
-                                    <Setter Property="Padding" Value="5,3" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="Foreground" Value="#0F172A" />
-                                </Style>
-                            </DataGrid.ColumnHeaderStyle>
+                                  HorizontalGridLinesBrush="{StaticResource BorderBrush}" VerticalGridLinesBrush="{StaticResource BorderBrush}"
+                                  BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource PanelBrush}"
+                                  RowHeight="24" FontSize="11">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="{loc:Tr Main.Col.StepNo}" Binding="{Binding StepNo}" Width="140" />
-                                <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="135" FontFamily="Consolas" />
-                                <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="135" FontFamily="Consolas" />
-                                <DataGridTextColumn Header="{loc:Tr Main.Col.Data}" Binding="{Binding Data}" Width="*" FontFamily="Consolas" />
+                                <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="135" FontFamily="Consolas, Microsoft YaHei UI" />
+                                <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="135" FontFamily="Consolas, Microsoft YaHei UI" />
+                                <DataGridTextColumn Header="{loc:Tr Main.Col.Data}" Binding="{Binding Data}" Width="*" FontFamily="Consolas, Microsoft YaHei UI" />
                                 <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMin}" Binding="{Binding LimitMin}" Width="72" />
                                 <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMax}" Binding="{Binding LimitMax}" Width="72" />
                                 <DataGridTextColumn Header="{loc:Tr Common.Unit}" Binding="{Binding Unit}" Width="52" />
-                                <DataGridTextColumn Header="{loc:Tr Common.Result}" Binding="{Binding Result}" Width="66" />
+                                <DataGridTextColumn Header="{loc:Tr Common.Result}" Binding="{Binding Result}" Width="66" ElementStyle="{StaticResource StatusCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
