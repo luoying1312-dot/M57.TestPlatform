@@ -10,9 +10,6 @@ namespace M57.App.Views;
 /// <summary>操作员登录窗口（记录操作员署名，支持带本机加盐密码校验的管理员登录与改密）。</summary>
 public partial class UtsUserWindow : Window
 {
-    private static readonly Brush HintBrush = CreateFrozenBrush(0x1D, 0x4E, 0xD8);
-    private static readonly Brush ErrorBrush = CreateFrozenBrush(0xDC, 0x26, 0x26);
-
     private readonly MainViewModel _vm;
     private bool _initializing = true;
 
@@ -33,12 +30,8 @@ public partial class UtsUserWindow : Window
 
     private string SelectedRole => (RoleBox.SelectedItem as ComboBoxItem)?.Tag as string ?? UserRoles.Operator;
 
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
-    }
+    private Brush HintBrush => (Brush)FindResource("RunBrush");
+    private Brush ErrorBrush => (Brush)FindResource("FailBrush");
 
     private void RoleBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

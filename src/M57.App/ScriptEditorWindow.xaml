@@ -13,7 +13,7 @@
                     <Button Style="{StaticResource PrimaryButton}" Content="{loc:Tr Common.Save}" Command="{Binding SaveCommand}" ToolTip="{loc:Tr Editor.SaveTip}" />
                     <Button Style="{StaticResource ToolButton}" Content="{loc:Tr Common.SaveAs}" Command="{Binding SaveAsCommand}" />
                     <Button Style="{StaticResource ToolButton}" Content="{loc:Tr Editor.Validate}" Command="{Binding ValidateCommand}" ToolTip="{loc:Tr Editor.ValidateTip}" />
-                    <Button Style="{StaticResource ToolButton}" Content="{loc:Tr Editor.SaveAndLoad}" Command="{Binding SaveAndLoadCommand}" ToolTip="{loc:Tr Editor.SaveAndLoadTip}" />
+                    <Button Style="{StaticResource ToolButton}" Content="{loc:Tr Editor.SaveAndLoad}" Command="{Binding SaveAndLoadCommand}" ToolTip="{loc:Tr Editor.SaveAndLoadTip}" Margin="0" />
                 </StackPanel>
                 <TextBlock Text="{Binding FilePath}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource MutedBrush}"
                            TextTrimming="CharacterEllipsis" ToolTip="{Binding FilePath}" />
@@ -29,14 +29,16 @@
                                 ToolTip="{loc:Tr Editor.SendRowTip}" />
                         <Button Style="{StaticResource ToolButton}" Content="{loc:Tr Editor.ConnectEcu}" Command="{Binding ConnectEcuCommand}" ToolTip="{loc:Tr Editor.ConnectEcuTip}" />
                         <Button Style="{StaticResource ToolButton}" Content="{loc:Tr Editor.StopCyclic}" Command="{Binding StopCyclicCommand}" ToolTip="{loc:Tr Editor.StopCyclicTip}" />
-                        <Button Style="{StaticResource ToolButton}" Content="{loc:Tr Common.Clear}" Command="{Binding ClearOutputCommand}" />
+                        <Button Style="{StaticResource ToolButton}" Content="{loc:Tr Common.Clear}" Command="{Binding ClearOutputCommand}" Margin="0" />
                     </StackPanel>
                     <TextBlock Text="{loc:Tr Editor.DecodeHint}"
                                VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource MutedBrush}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
                 <TextBox x:Name="OutputBox" Text="{Binding OutputText, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap" AcceptsReturn="True"
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas, Microsoft YaHei UI" FontSize="12"
-                         Height="NaN" Padding="6,4" VerticalContentAlignment="Top" TextChanged="OutputBox_TextChanged" />
+                         Height="NaN" Padding="8,6" VerticalContentAlignment="Top"
+                         Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource BorderBrush}"
+                         TextChanged="OutputBox_TextChanged" />
             </DockPanel>
         </Border>
 
@@ -85,7 +87,7 @@
                           AutoGenerateColumns="True" AutoGeneratingColumn="Grid_AutoGeneratingColumn"
                           CanUserAddRows="True" CanUserDeleteRows="True" CanUserSortColumns="False" CanUserReorderColumns="False"
                           SelectionMode="Single" SelectionUnit="FullRow" IsReadOnly="False" HeadersVisibility="All"
-                          GridLinesVisibility="All" HorizontalGridLinesBrush="#E3E8EF" VerticalGridLinesBrush="#E3E8EF"
+                          GridLinesVisibility="All" HorizontalGridLinesBrush="{StaticResource BorderBrush}" VerticalGridLinesBrush="{StaticResource BorderBrush}"
                           RowHeaderWidth="26" MinRowHeight="24" ColumnWidth="Auto" MaxColumnWidth="420" MinColumnWidth="60"
                           EnableRowVirtualization="True" FontFamily="Consolas, Microsoft YaHei UI" />
             </DockPanel>

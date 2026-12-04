@@ -3,8 +3,20 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:M57.App.Localization"
         Title="{loc:Tr Relay.Title}" Width="980" Height="620" MinWidth="820" MinHeight="520"
-        WindowStartupLocation="CenterOwner" Background="#ECEFF4" FontFamily="Microsoft YaHei UI" FontSize="12">
-    <Grid Margin="10">
+        WindowStartupLocation="CenterOwner" Background="{StaticResource WindowBrush}"
+        FontFamily="Microsoft YaHei UI" FontSize="12" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="CompactButton" TargetType="Button" BasedOn="{StaticResource ToolButton}">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+    <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -12,17 +24,19 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="White" BorderBrush="#B4BDCB" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
+        <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8">
             <DockPanel>
-                <TextBlock Text="{loc:Tr Relay.Header}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock x:Name="RsuStatusText" Text="{loc:Tr Relay.Source}" Foreground="#4B5563" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <TextBlock Text="{loc:Tr Relay.Header}" Style="{StaticResource SectionTitle}" Margin="0"
+                           VerticalAlignment="Center" />
+                <TextBlock x:Name="RsuStatusText" Text="{loc:Tr Relay.Source}"
+                           Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
             </DockPanel>
         </Border>
 
-        <Border Grid.Row="1" Background="#F8FAFC" BorderBrush="#B4BDCB" BorderThickness="1" Padding="10,7" Margin="0,0,0,8">
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8">
             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Tr Relay.StationSlot}" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
-                <ComboBox x:Name="SlotCombo" Width="110" Height="26" Margin="0,0,12,0" SelectedIndex="0" VerticalContentAlignment="Center">
+                <TextBlock Text="{loc:Tr Relay.StationSlot}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+                <ComboBox x:Name="SlotCombo" MinWidth="128" Margin="0,0,12,0" SelectedIndex="0">
                     <ComboBoxItem Content="Slot 1 (DUT1)" />
                     <ComboBoxItem Content="Slot 2 (DUT2)" />
                     <ComboBoxItem Content="Slot 3 (DUT3)" />
@@ -31,29 +45,31 @@
                     <ComboBoxItem Content="Slot 6 (DUT6)" />
                 </ComboBox>
 
-                <TextBlock Text="{loc:Tr Relay.QuickSwitch}" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
-                <Button Content="ActiveH ON" Tag="ActiveH" Click="OnQuickSwitchClick" Padding="8,3" Height="26" Margin="0,0,4,0" />
-                <Button Content="ActiveH OFF" Tag="ActiveH_Off" Click="OnQuickSwitchClick" Padding="8,3" Height="26" Margin="0,0,8,0" />
-                <Button Content="ActiveL ON" Tag="ActiveL" Click="OnQuickSwitchClick" Padding="8,3" Height="26" Margin="0,0,4,0" />
-                <Button Content="ActiveL OFF" Tag="ActiveL_Off" Click="OnQuickSwitchClick" Padding="8,3" Height="26" Margin="0,0,8,0" />
-                <Button Content="BT" Tag="BT" Click="OnQuickSwitchClick" Padding="8,3" Height="26" Margin="0,0,4,0" />
-                <Button Content="ETH0" Tag="ETH0" Click="OnQuickSwitchClick" Padding="8,3" Height="26" Margin="0,0,4,0" />
-                <Button Content="ETH1" Tag="ETH1" Click="OnQuickSwitchClick" Padding="8,3" Height="26" Margin="0,0,8,0" />
-                <Button Content="M32X4 Bus1" Click="OnToggleMatrixBus1Click" Padding="8,3" Height="26" Margin="0,0,8,0" />
-                <Button Content="{loc:Tr Relay.ReleaseAll}" Click="OnReleaseAllRelaysClick" Padding="10,3" Height="26" Background="#FEE2E2" BorderBrush="#EF4444" />
+                <TextBlock Text="{loc:Tr Relay.QuickSwitch}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+                <Button Content="ActiveH ON" Tag="ActiveH" Click="OnQuickSwitchClick" Style="{StaticResource CompactButton}" />
+                <Button Content="ActiveH OFF" Tag="ActiveH_Off" Click="OnQuickSwitchClick" Style="{StaticResource CompactButton}" />
+                <Button Content="ActiveL ON" Tag="ActiveL" Click="OnQuickSwitchClick" Style="{StaticResource CompactButton}" />
+                <Button Content="ActiveL OFF" Tag="ActiveL_Off" Click="OnQuickSwitchClick" Style="{StaticResource CompactButton}" />
+                <Button Content="BT" Tag="BT" Click="OnQuickSwitchClick" Style="{StaticResource CompactButton}" />
+                <Button Content="ETH0" Tag="ETH0" Click="OnQuickSwitchClick" Style="{StaticResource CompactButton}" />
+                <Button Content="ETH1" Tag="ETH1" Click="OnQuickSwitchClick" Style="{StaticResource CompactButton}" />
+                <Button Content="M32X4 Bus1" Click="OnToggleMatrixBus1Click" Style="{StaticResource CompactButton}" />
+                <Button Content="{loc:Tr Relay.ReleaseAll}" Click="OnReleaseAllRelaysClick"
+                        Style="{StaticResource DangerButton}" Height="26" Padding="10,0" Margin="0" />
             </WrapPanel>
         </Border>
 
-        <DataGrid Grid.Row="2" x:Name="RelayGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
-                  HeadersVisibility="Column" GridLinesVisibility="All" BorderBrush="#B4BDCB" Background="White">
+        <DataGrid Grid.Row="2" x:Name="RelayGrid" GridLinesVisibility="All"
+                  HorizontalGridLinesBrush="{StaticResource BorderBrush}" VerticalGridLinesBrush="{StaticResource BorderBrush}">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{loc:Tr Relay.Col.Signal}" Binding="{Binding Signal}" Width="165" />
-                <DataGridTextColumn Header="Slot 1 (DUT1)" Binding="{Binding Slot1}" Width="*" />
-                <DataGridTextColumn Header="Slot 2 (DUT2)" Binding="{Binding Slot2}" Width="*" />
-                <DataGridTextColumn Header="Slot 3 (DUT3)" Binding="{Binding Slot3}" Width="*" />
-                <DataGridTextColumn Header="Slot 4 (DUT4)" Binding="{Binding Slot4}" Width="*" />
-                <DataGridTextColumn Header="Slot 5 (DUT5)" Binding="{Binding Slot5}" Width="*" />
-                <DataGridTextColumn Header="Slot 6 (DUT6)" Binding="{Binding Slot6}" Width="*" />
+                <DataGridTextColumn Header="{loc:Tr Relay.Col.Signal}" Binding="{Binding Signal}" Width="165"
+                                    ElementStyle="{StaticResource CellText}" FontFamily="Consolas, Microsoft YaHei UI" />
+                <DataGridTextColumn Header="Slot 1 (DUT1)" Binding="{Binding Slot1}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="Slot 2 (DUT2)" Binding="{Binding Slot2}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="Slot 3 (DUT3)" Binding="{Binding Slot3}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="Slot 4 (DUT4)" Binding="{Binding Slot4}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="Slot 5 (DUT5)" Binding="{Binding Slot5}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="Slot 6 (DUT6)" Binding="{Binding Slot6}" Width="*" ElementStyle="{StaticResource CellText}" />
             </DataGrid.Columns>
         </DataGrid>
 
@@ -62,13 +78,16 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Padding="8,4" Margin="0,0,10,0">
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10,6" Margin="0,0,10,0">
                 <TextBlock x:Name="LastFrameText" Text="{loc:Tr Relay.StatusReady}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#334155" />
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource TextBrush}" FontFamily="Consolas, Microsoft YaHei UI" />
             </Border>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="{loc:Tr Relay.AllRefresh}" Click="OnRefresh" Width="96" Height="28" Margin="0,0,8,0" />
-                <Button Content="{loc:Tr Common.Exit}" IsCancel="True" Width="82" Height="28" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="{loc:Tr Relay.AllRefresh}" Click="OnRefresh"
+                        Style="{StaticResource PrimaryButton}" MinWidth="96" />
+                <Button Content="{loc:Tr Common.Exit}" IsCancel="True"
+                        Style="{StaticResource ToolButton}" MinWidth="88" Margin="0" />
             </StackPanel>
         </Grid>
     </Grid>

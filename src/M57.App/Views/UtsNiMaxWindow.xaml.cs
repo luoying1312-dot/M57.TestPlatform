@@ -28,7 +28,7 @@ public partial class UtsNiMaxWindow : Window
         public string Title { get; init; } = "";
         public string Subtitle { get; init; } = "";
         public FontWeight FontWeight { get; init; } = FontWeights.Normal;
-        public Brush Foreground { get; init; } = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+        public Brush Foreground { get; init; } = new SolidColorBrush(Color.FromRgb(0x1F, 0x29, 0x37));
         public bool IsExpanded { get; set; } = true;
         public TreeNodeKind Kind { get; init; }
         public object? Tag { get; init; }

@@ -111,17 +111,20 @@ public partial class UtsDebugWindow : Window
 
         if (_pausedByThisWindow || paused)
         {
-            RunStateBadge.Background = System.Windows.Media.Brushes.LightYellow;
+            RunStateBadge.Background = (System.Windows.Media.Brush)FindResource("AccentLightBrush");
+            RunStateText.Foreground = (System.Windows.Media.Brush)FindResource("WarnBrush");
             RunStateText.Text = $"{TargetLabel} · Paused for Single-Station Debug (others running normally)";
         }
         else if (running)
         {
-            RunStateBadge.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xDB, 0xEA, 0xFE));
+            RunStateBadge.Background = (System.Windows.Media.Brush)FindResource("AccentLightBrush");
+            RunStateText.Foreground = (System.Windows.Media.Brush)FindResource("RunBrush");
             RunStateText.Text = $"{TargetLabel} · Running (click Start to pause this station for Debug)";
         }
         else
         {
-            RunStateBadge.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF8, 0xFA, 0xFC));
+            RunStateBadge.Background = (System.Windows.Media.Brush)FindResource("PanelBrush");
+            RunStateText.Foreground = (System.Windows.Media.Brush)FindResource("MutedBrush");
             RunStateText.Text = $"{TargetLabel} · Standby Ready";
         }
         CurrentModuleText.Text = TargetLabel;
