@@ -1105,12 +1105,12 @@ public partial class UtsConfigWindow : Window
         if (warnings.Count == 0)
         {
             BindingStatusBadge.Text = "No conflicts across enabled stations";
-            BindingStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(21, 128, 61));
+            BindingStatusBadge.Foreground = TryFindResource("PassBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(46, 158, 91));
         }
         else
         {
             BindingStatusBadge.Text = $"Found {warnings.Count} channel conflict(s): {warnings[0]}";
-            BindingStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(220, 38, 38));
+            BindingStatusBadge.Foreground = TryFindResource("FailBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(214, 69, 69));
         }
         return warnings;
     }
