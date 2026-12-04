@@ -144,13 +144,13 @@
                             <StackPanel Grid.Column="0" Margin="0,0,7,0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="IgnitionLabel" Text="IG1" FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,2"
                                            Foreground="{StaticResource MutedBrush}" />
-                                <ToggleButton x:Name="Ig1Toggle" Content="OFF" Style="{StaticResource LedToggleStyle}" Click="OnIg1Toggle" />
+                                <ToggleButton x:Name="Ig1Toggle" Content="{loc:Tr Manual.ToggleOff}" Style="{StaticResource LedToggleStyle}" Click="OnIg1Toggle" />
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Margin="0,0,10,0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="BatteryLabel" Text="VBAT" FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,2"
                                            Foreground="{StaticResource MutedBrush}" />
-                                <ToggleButton x:Name="VbatToggle" Content="OFF" Style="{StaticResource LedToggleStyle}" Click="OnVbatToggle" />
+                                <ToggleButton x:Name="VbatToggle" Content="{loc:Tr Manual.ToggleOff}" Style="{StaticResource LedToggleStyle}" Click="OnVbatToggle" />
                             </StackPanel>
 
                             <StackPanel Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Center">
@@ -209,7 +209,7 @@
                             </StackPanel>
                             <Border x:Name="DmcPowerPanel" Grid.Row="1" Grid.ColumnSpan="6" Visibility="Collapsed"
                                     Margin="0,7,0,0" Padding="0,6,0,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
-                                <TextBlock x:Name="DmcPowerStatusText" Text="IT6726C • Checking..."
+                                <TextBlock x:Name="DmcPowerStatusText" Text="{loc:Tr Manual.It6726Checking}"
                                            FontWeight="SemiBold" VerticalAlignment="Center"
                                            ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                             </Border>
@@ -305,7 +305,7 @@
                                                         <ComboBoxItem Content="FD BRS" Tag="CanFdBrs" />
                                                     </ComboBox>
                                                     <TextBox x:Name="CanPeriodBox" Text="0" Width="42" ToolTip="{loc:Tr Manual.PeriodTip}" Margin="0,0,5,0" />
-                                                    <ToggleButton x:Name="TesterPresentToggle" Content="3E 80: OFF" Click="OnToggleTesterPresent" Height="26" Padding="6,0" Margin="0,0,5,0" />
+                                                    <ToggleButton x:Name="TesterPresentToggle" Content="{loc:Tr Manual.TesterPresentOff}" Click="OnToggleTesterPresent" Height="26" Padding="6,0" Margin="0,0,5,0" />
                                                     <Button Content="{loc:Tr Manual.StopCyclic}" Click="OnStopCanCyclic" Style="{StaticResource CompactButton}" />
                                                     <Button Content="{loc:Tr Manual.CloseCan}" Click="OnCloseCan" Style="{StaticResource CompactButton}" Margin="0" />
                                                 </WrapPanel>
