@@ -180,7 +180,8 @@ public sealed partial class ScriptLabViewExecutor : ITestExecutor
                 if (upperCmd == "SLEEP-T")
                 {
                     SetStationSleepQuiet(ctx.StationIndex, true);
-                    dmc.CloseIoRelaysToIdle(ct);
+                    // HornRlyCtrSw (ECALLKEY_IN) / Extern_TBox_Mute_IN (ResSingle) 保持脚本设定，Sleep-T 不动作
+                    dmc.CloseIoRelaysForSleep(ct);
                     Exception? pwmError = null;
                     try { dmc.StopPwmOutputs(ct); }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }

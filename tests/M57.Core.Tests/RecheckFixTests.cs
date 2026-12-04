@@ -1002,6 +1002,57 @@ public sealed class RecheckFixTests
     }
 
     [Fact]
+    public void DmcManualConfig_sleep_idle_keeps_horn_and_tbox_mute_inputs_untouched()
+    {
+        var dmc = new M57.Core.Bench.DmcManualConfig
+        {
+            Port = "COM20",
+            ModuleId = 1,
+            Kl30Channel = 1,
+            IgnitionChannel = 17,
+            NamedRelays = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["IO1"] = 12,
+                ["DOIP_ACT_IN"] = 16,
+                ["WLP_Alarm"] = 18,
+                ["ECALLKEY_IN"] = 20,
+                ["ResSingle"] = 21,
+            },
+        };
+
+        var bits = new char[48];
+        Array.Fill(bits, '0');
+        foreach (var ch in new[] { 1, 12, 16, 17, 20, 21 })
+            bits[ch - 1] = '1';
+        var touched = new List<int>();
+        string Send(string cmd)
+        {
+            var ch = int.Parse(cmd.Substring(5, 2));
+            touched.Add(ch);
+            bits[ch - 1] = cmd[^1];
+            return cmd + ",OK";
+        }
+
+        // Sleep-T：HornRlyCtrSw(ECALLKEY_IN)=T、Extern_TBox_Mute_IN(ResSingle)=T 保持，不下发任何指令
+        Assert.True(dmc.CloseIoRelaysForSleep(CancellationToken.None, () => new string(bits), Send));
+        Assert.Equal('1', bits[19]);
+        Assert.Equal('1', bits[20]);
+        Assert.DoesNotContain(20, touched);
+        Assert.DoesNotContain(21, touched);
+        Assert.Equal('0', bits[11]);  // IO1 仍复位
+        Assert.Equal('0', bits[15]);  // DOIP_ACT_IN 仍复位
+        Assert.Equal('1', bits[17]);  // WLP_Alarm 悬空
+
+        // 处于 F 状态时同样保持 F
+        bits[19] = '0'; bits[20] = '0'; touched.Clear();
+        Assert.True(dmc.CloseIoRelaysForSleep(CancellationToken.None, () => new string(bits), Send));
+        Assert.Equal('0', bits[19]);
+        Assert.Equal('0', bits[20]);
+        Assert.DoesNotContain(20, touched);
+        Assert.DoesNotContain(21, touched);
+    }
+
+    [Fact]
     public void Sleep_quiet_gate_tracks_per_station_and_clears_cleanly()
     {
         ScriptLabViewExecutor.ClearAllSleepQuiet();
