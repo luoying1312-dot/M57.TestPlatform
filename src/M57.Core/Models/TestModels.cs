@@ -141,6 +141,7 @@ public sealed class RawExchange
     public double ElapsedMs { get; set; }
     [JsonIgnore] public uint? TxCanId { get; set; }
     [JsonIgnore] public uint? RxCanId { get; set; }
+    [JsonIgnore] public byte[]? RxCanData { get; set; }
 }
 
 /// <summary>测试项执行结果。</summary>

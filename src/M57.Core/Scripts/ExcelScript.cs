@@ -71,6 +71,8 @@ public static class ScriptFormat
 {
     public const string ConfigSheet = "Config";
     public const string GroupSheet = "TestGroup";
+    /// <summary>步骤参数：所属分组在 TestGroup Sequence 列的 P（多工位并行）/ S（多工位轮流）。</summary>
+    public const string GroupSequenceParam = "group_seq";
     public const string DictSheet = "UDS-Diag";
     public const string JudgeFSheet = "UDS_Judge_F";
     public const string JudgeSSheet = "UDS_Judge_S";

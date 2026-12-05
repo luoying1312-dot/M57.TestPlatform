@@ -137,8 +137,7 @@ public partial class MainViewModel
     public string BenchPath => Path.Combine(_profilesDir, BenchConfig.FileName);
     public string TestLogDir => ReportService.GetDirectoryPath(Project.ReportDirectory);
 
-    public static string SystemVersion =>
-        "FigKeyTestSuite_V" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0");
+    public static string SystemVersion => "FigKeyTestSuite_" + SoftwareVersionBadge;
 
     // ============================ 台架配置 ============================
 
@@ -624,12 +623,21 @@ public partial class MainViewModel
             relaySummary = $"Relay Board: {power.RelayAddress}\n{lines}";
         }
         var voltages = string.Join(" → ", plan.PhasesPerRound().Select(p => $"{p.Step} {p.Voltage:0.###}V"));
-        var text = $"About to start cycle test on live hardware: {rounds} rounds, {FormatDwell(plan.RoundDwell)} per round.\n\n" +
-                   $"Power Supply: {Project.Instruments.PowerSupplyAddress}\nVoltage Sequence: {voltages}\n\n" +
-                   $"{relaySummary}\n\n" +
-                   $"On normal completion: {EndStateLabel(power.NormalEnd)}\nOn operator abort: {EndStateLabel(power.AbortEnd)}\n\n" +
-                   "Please verify wiring matches the mapping above. Confirm start?";
-        return MessageBox.Show(text, "Hardware Cycle Test — Verify Power & Relay Wiring", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        var text = M57.App.Localization.Loc.F(
+            "Main.Cycle.HardwareConfirmBody",
+            rounds,
+            FormatDwell(plan.RoundDwell),
+            Project.Instruments.PowerSupplyAddress,
+            voltages,
+            relaySummary,
+            EndStateLabel(power.NormalEnd),
+            EndStateLabel(power.AbortEnd));
+        return MessageBox.Show(
+            text,
+            M57.App.Localization.Loc.T("Main.Cycle.HardwareConfirmTitle"),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No) == MessageBoxResult.Yes;
     }
 
     private async Task RunCycleAsync()
@@ -823,6 +831,8 @@ public partial class MainViewModel
                 SlotDuts = ResolveSlotDuts(),
                 SaveCanLog = true,
                 SaveTdms = true,
+                LogFormat = string.Equals(Project.Uts?.TestDataLayout, "CcuV17", StringComparison.OrdinalIgnoreCase)
+                    ? TestDataFormat.CcuV17 : TestDataFormat.Template,
                 NormalEnd = _bench.Power.NormalEnd, AbortEnd = _bench.Power.AbortEnd,
                 SettleMs = _bench.Power.SettleMs,
             };

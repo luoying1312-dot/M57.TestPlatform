@@ -705,6 +705,15 @@ public static class ScriptDebugRunner
     internal static async Task<TestResult> RunAsync(TestContext ctx, ExecutorRegistry registry, TestItemDefinition item, CancellationToken ct,
         TimeSpan? stopGrace = null)
     {
+        // 与 TestEngine 相同的重测规则：第一次 PASS 即停，FAIL 则重测到设定次数，以最后一次为准
+        var outcome = await StepRetry.RunAsync(item, c => RunOnceAsync(ctx, registry, item, c, stopGrace),
+            message => ctx.Info(item.Id, message), ct).ConfigureAwait(false);
+        return outcome.Result;
+    }
+
+    private static async Task<(TestResult Result, bool Stopped)> RunOnceAsync(TestContext ctx, ExecutorRegistry registry, TestItemDefinition item, CancellationToken ct,
+        TimeSpan? stopGrace)
+    {
         var grace = stopGrace ?? StepExecution.DefaultStopGrace;
         var result = new TestResult { ItemId = item.Id, Name = item.Name, Category = item.Category, Group = item.Group, StartTime = DateTime.Now, Status = TestStatus.Running };
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -762,7 +771,7 @@ public static class ScriptDebugRunner
             ctx.Warn(item.Id, $"{item.Name}: the executor is still running after cancellation; later steps may share its devices");
         }
         result.DurationMs = sw.Elapsed.TotalMilliseconds;
-        return result;
+        return (result, stopped);
     }
 }
 

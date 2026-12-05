@@ -3,26 +3,28 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:M57.App.Localization"
         Title="{loc:Tr Screen.Title}" Width="960" Height="600" MinWidth="780" MinHeight="500"
-        WindowStartupLocation="CenterOwner" Background="#ECEFF4" FontFamily="Microsoft YaHei UI" FontSize="12">
-    <Grid Margin="10">
+        WindowStartupLocation="CenterOwner" Background="{StaticResource WindowBrush}"
+        FontFamily="Microsoft YaHei UI" FontSize="12" UseLayoutRounding="True">
+    <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="White" BorderBrush="#B4BDCB" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
+        <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8">
             <DockPanel>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{loc:Tr Screen.Channel}" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold" />
-                    <ComboBox x:Name="ChannelCombo" Width="120" SelectedIndex="0" Margin="0,0,14,0">
-                        <ComboBoxItem Content="Dis_1 (IVI)" />
-                        <ComboBoxItem Content="Dis_2 (Cluster)" />
-                        <ComboBoxItem Content="Dis_3 (AVM/HUD)" />
-                    </ComboBox>
-                    <TextBlock Text="{loc:Tr Screen.Resolution}" VerticalAlignment="Center" Foreground="#4B5563" />
+                    <TextBlock Text="{loc:Tr Screen.Channel}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+                    <ComboBox x:Name="ChannelCombo" MinWidth="170" Height="26" VerticalContentAlignment="Center"
+                              DisplayMemberPath="DisplayName" Margin="0,0,14,0"
+                              SelectionChanged="OnChannelChanged" />
+                    <TextBlock x:Name="ResolutionText" Text="{loc:Tr Screen.Resolution}" VerticalAlignment="Center"
+                               Foreground="{StaticResource MutedBrush}" />
                 </StackPanel>
-                <TextBlock x:Name="UpdateTimestamp" Text="{loc:Tr Screen.UpdatedReady}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#6B7280" />
+                <TextBlock x:Name="UpdateTimestamp" Text="{loc:Tr Screen.UpdatedReady}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Foreground="{StaticResource MutedBrush}" />
             </DockPanel>
         </Border>
 
@@ -31,8 +33,10 @@
         </UniformGrid>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Button Content="{loc:Tr Common.Update}" Click="OnUpdateClick" Width="92" Height="28" Margin="0,0,8,0" FontWeight="SemiBold" />
-            <Button Content="{loc:Tr Common.EXIT}" IsCancel="True" Width="82" Height="28" />
+            <Button Content="{loc:Tr Common.Update}" Click="OnUpdateClick"
+                    Style="{StaticResource PrimaryButton}" MinWidth="96" />
+            <Button Content="{loc:Tr Common.EXIT}" IsCancel="True"
+                    Style="{StaticResource ToolButton}" MinWidth="88" Margin="0" />
         </StackPanel>
     </Grid>
 </Window>

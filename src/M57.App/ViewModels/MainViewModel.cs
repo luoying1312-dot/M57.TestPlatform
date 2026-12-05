@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Threading;
@@ -84,12 +85,32 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSecondaryTabSelected))] private int _selectedTab = DefaultTab;
     [ObservableProperty] private bool _autoScroll;
     [ObservableProperty] private bool _showStepTreeInSidebar;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(CurrentUserDisplay))] private string _currentUserId = "Operator";
-    /// <summary>报告和日志里的角色标签。不是管理员凭据，调试授权不会读取它。</summary>
-    [ObservableProperty] private string _currentUserRole = "Operator";
-    /// <summary>专用调试入口和命令使用 Windows 有效管理员令牌授权。</summary>
-    public IDebugAuthorization DebugAuthorization { get; } = WindowsAdministratorDebugAuthorization.Instance;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(VersionBadgeText))] private string _utsVersion = "CCU_V1.7";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CurrentUserDisplay))] private string _currentUserId = UserRoles.Operator;
+    /// <summary>报告和界面上的角色标签。调试授权不读它，只看 <see cref="AdminSession"/>。</summary>
+    [ObservableProperty] private string _currentUserRole = UserRoles.Operator;
+    /// <summary>软件管理员会话。调试是否放行只看密码校验后的 <see cref="AdminSession.IsAuthenticated"/>。</summary>
+    public AdminSession AdminSession { get; }
+    /// <summary>专用调试入口和命令使用软件管理员密码会话授权。</summary>
+    public IDebugAuthorization DebugAuthorization { get; }
+
+    public static string SoftwareVersionBadge { get; } = ResolveSoftwareVersionBadge();
+
+    private static string ResolveSoftwareVersionBadge()
+    {
+        var assembly = Assembly.GetEntryAssembly() ?? typeof(MainViewModel).Assembly;
+        var info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        string? raw = null;
+        if (!string.IsNullOrWhiteSpace(info))
+        {
+            var plusIndex = info.IndexOf('+');
+            raw = (plusIndex >= 0 ? info[..plusIndex] : info).Trim();
+        }
+        if (string.IsNullOrWhiteSpace(raw))
+            raw = assembly.GetName().Version?.ToString(3);
+        if (string.IsNullOrWhiteSpace(raw))
+            raw = "0.0.0";
+        return raw.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? "V" + raw[1..] : "V" + raw;
+    }
 
     public string CurrentUserDisplay => Loc.F("Main.UserPrefix", CurrentUserId);
     public string LogCountDisplay => Loc.F("Main.Log.TotalFormat", Logs.Count);
@@ -125,7 +146,7 @@ public partial class MainViewModel : ObservableObject
         ? (IsRunning ? "All Module" : (SelectedStation?.DisplayName ?? "All Module"))
         : "Module 1";
 
-    public string VersionBadgeText => string.IsNullOrWhiteSpace(UtsVersion) ? "CCU_V1.7" : UtsVersion;
+    public string VersionBadgeText => SoftwareVersionBadge;
 
     public string BottomStatusState => IsPaused ? "Paused"
         : IsRunning ? "Running"
@@ -181,6 +202,13 @@ public partial class MainViewModel : ObservableObject
         ScriptLabViewExecutor.TsnTrafficReported += OnTsnTrafficReported;
         Loc.LanguageChanged += OnLanguageChanged;
         Logs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(LogCountDisplay));
+        AdminSession = new AdminSession(
+            AdminPasswordStore.CreateDefault(),
+            () => WindowsAdministratorDebugAuthorization.Instance.GetDenialReason() is null);
+        AdminSession.Changed += (_, _) =>
+            CurrentUserRole = AdminSession.IsAuthenticated ? UserRoles.Admin : UserRoles.Operator;
+        DebugAuthorization = new CallbackDebugAuthorization(() =>
+            AdminSession.IsAuthenticated ? null : Loc.T("Debug.AppAdminRequired"));
         _profilesDir = Path.Combine(AppContext.BaseDirectory, "profiles");
 
         Engine.Log += e => { _fileLogger.Write(e); _uiLogBuffer.Enqueue(e); };

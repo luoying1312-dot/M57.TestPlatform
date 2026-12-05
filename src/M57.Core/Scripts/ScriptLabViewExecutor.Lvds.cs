@@ -102,10 +102,8 @@ public sealed partial class ScriptLabViewExecutor
             if (!ctx.Simulated)
             {
                 var id = EnsureLegacyLvdsConnected(spec.CardIndex, ctx);
-                var rawTemp = Path.Combine(Path.GetTempPath(), "M57LvdsCompare", $"M{ctx.StationIndex + 1}_C{spec.CardIndex}_CH{spec.Channel}");
-                var imgDir = rawTemp.Contains(' ')
-                    ? Path.Combine(@"C:\Temp\M57LvdsCompare", $"M{ctx.StationIndex + 1}_C{spec.CardIndex}_CH{spec.Channel}")
-                    : rawTemp;
+                // 与屏幕采集显示窗口共用同一目录规则（LvdsImageStore）
+                var imgDir = LvdsImageStore.ChannelDirectory(ctx.StationIndex, spec.CardIndex, spec.Channel);
                 Directory.CreateDirectory(imgDir);
                 var imgPathArg = imgDir.Replace('\\', '/');
                 var refTimeout = Math.Max(2000, spec.IntervalMs);

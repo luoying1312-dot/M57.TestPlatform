@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using M57.Core.Comm.Can;
 using M57.Core.Models;
 
 namespace M57.Core.Comm.Uds;
@@ -206,11 +207,13 @@ public sealed class UdsClient : IAsyncDisposable
                         continue;
                     }
                     ex.Response = Hex(resp);
+                    ex.RxCanData = (_transport as IsoTpTransport)?.LastReceivedSingleFrame;
                     throw new UdsNegativeResponseException(resp[1], resp[2]);
                 }
                 if (MatchesPositiveResponse(request, resp))
                 {
                     ex.Response = Hex(resp);
+                    ex.RxCanData = (_transport as IsoTpTransport)?.LastReceivedSingleFrame;
                     OnPositiveResponse(request);
                     return resp;
                 }

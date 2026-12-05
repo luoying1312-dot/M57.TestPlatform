@@ -634,7 +634,10 @@ public sealed class LxiRsuClient : IDisposable
             return $"RSU L2402(slot={l24Pos}) CH{ch}({(isEth1 ? "ETH1" : "ETH0")}) -> {(turnOn ? "ON" : "OFF")}";
         }
 
-        throw new InvalidOperationException($"Unknown RSU switch command '{cmd}' has no mapping");
+        // 仿真模式：脚本里的其余逻辑点位（RF-T、ICAN-T、AI1-T、Sleep-T 等）没有内置板卡映射，
+        // 只记录逻辑继电器状态，便于离线演示整份工作簿；实机模式在上面已拒绝未配置的点位。
+        lock (_sync) _namedRelays[baseName] = turnOn;
+        return $"SIM named switch {baseName} (slot {slot}) -> {(turnOn ? "ON" : "OFF")}";
     }
 
     public IReadOnlyDictionary<string, bool> GetNamedRelayStates()

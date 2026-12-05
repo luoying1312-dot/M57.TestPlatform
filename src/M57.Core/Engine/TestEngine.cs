@@ -252,6 +252,7 @@ public sealed partial class TestEngine
             var sharedGroupLockKind = SharedInstrumentLockKind.None;
             string? sharedGroupLockName = null;
             var dmcManual = !_hub.Simulated ? _hub.Bench?.Station(ctx.StationIndex)?.DmcManual : null;
+            // 分组切换时不再复位 IO 继电器（继电器状态按脚本走）；只在本次运行结束时，若跑过 IO/AIRBAG/A2B 组则统一复位一次
             string? activeIoGroup = null;
             void CloseActiveIoGroup(CancellationToken cleanupCt)
             {
@@ -268,17 +269,33 @@ public sealed partial class TestEngine
                 sharedGroupLockKind = SharedInstrumentLockKind.None;
                 sharedGroupLockName = null;
             }
+            // 共享信号源分组（AM/FM/FM87/FM108）组间同步：所有工位做完当前组才一起进入下一组
+            string? syncedGroup = null;
             try
             {
             foreach (var item in items)
             {
-                if (activeIoGroup is not null && !string.Equals(activeIoGroup, item.Group, StringComparison.OrdinalIgnoreCase))
-                    CloseActiveIoGroup(ct.IsCancellationRequested ? CancellationToken.None : ct);
                 if (abortReason.Length == 0 && !ct.IsCancellationRequested)
                 {
                     var (isPaused, resumeTask) = ReadPauseState();
                     if (isPaused) ReleaseSharedGroupLock();
                     try { await resumeTask.WaitAsync(ct).ConfigureAwait(false); }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+                }
+                if (abortReason.Length == 0 && !ct.IsCancellationRequested && _hub.SharedBench is { } syncBench &&
+                    SharedBenchCoordinator.NeedsGroupBoundarySync(syncedGroup, item.Group))
+                {
+                    ReleaseSharedGroupLock();
+                    try { await syncBench.PassGroupBoundaryAsync(ctx.StationIndex, syncedGroup, item.Group, ct).ConfigureAwait(false); }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+                }
+                syncedGroup = item.Group;
+                if (abortReason.Length == 0 && !ct.IsCancellationRequested && _hub.SharedBench is { } stepBench &&
+                    SharedBenchCoordinator.NeedsStepSync(item))
+                {
+                    // 同步分组里关信号源的步骤：等所有工位都测完再关
+                    ReleaseSharedGroupLock();
+                    try { await stepBench.SyncAllStationsAsync(ctx.StationIndex, $"{item.Group} {item.Name}", ct).ConfigureAwait(false); }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
                 }
                 if (Bench.DmcManualConfig.IsIoRelayTestGroup(item.Group) && abortReason.Length == 0 && !ct.IsCancellationRequested)
@@ -572,7 +589,21 @@ public sealed partial class TestEngine
         ItemId = item.Id, Name = item.Name, Category = item.Category, Group = item.Group, StartTime = DateTime.Now,
     };
 
+    /// <summary>执行一步；脚本设定了重测次数时按 <see cref="StepRetry"/> 规则重测。</summary>
     private async Task<(TestResult Result, bool Stopped)> ExecuteItemAsync(TestItemDefinition item, TestContext ctx, CancellationToken ct)
+    {
+        var outcome = await StepRetry.RunAsync(item, c => ExecuteItemOnceAsync(item, ctx, c),
+            message => Write(item.Id, "INFO", message), ct).ConfigureAwait(false);
+        var result = outcome.Result;
+        if (item.WarnOnly && result.Status is TestStatus.Fail or TestStatus.Error)
+        {
+            result.Status = TestStatus.Warn;
+            result.Message = "[Warning] " + result.Message;
+        }
+        return (result, outcome.Stopped);
+    }
+
+    private async Task<(TestResult Result, bool Stopped)> ExecuteItemOnceAsync(TestItemDefinition item, TestContext ctx, CancellationToken ct)
     {
         var result = NewResult(item);
         result.Status = TestStatus.Running;
@@ -656,11 +687,6 @@ public sealed partial class TestEngine
             Write(item.Id, "WARN", $"{item.Name}: the executor is still running after cancellation; device remains occupied until it exits");
         }
         result.DurationMs = sw.Elapsed.TotalMilliseconds;
-        if (item.WarnOnly && result.Status is TestStatus.Fail or TestStatus.Error)
-        {
-            result.Status = TestStatus.Warn;
-            result.Message = "[Warning] " + result.Message;
-        }
         return (result, stopped);
     }
 

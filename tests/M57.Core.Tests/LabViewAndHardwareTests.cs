@@ -981,6 +981,18 @@ public sealed class LabViewAndHardwareTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Simulated_rsu_records_unmapped_named_switches_instead_of_failing()
+    {
+        using var rsu = new LxiRsuClient(simulated: true);
+        var on = await rsu.ExecuteNamedSwitchAsync("RF-T", slotIndex: 2);
+        Assert.Contains("RF", on, StringComparison.Ordinal);
+        Assert.True(rsu.GetNamedRelayStates()["RF"]);
+
+        await rsu.ExecuteNamedSwitchAsync("Extern_TBox_Mute_IN-F", slotIndex: 0);
+        Assert.False(rsu.GetNamedRelayStates()["Extern_TBox_Mute_IN"]);
+    }
+
+    [Fact]
     public async Task Real_rsu_blocks_unmapped_commands_rejects_out_of_range_slot_and_imports_ini()
     {
         using var rsu = new LxiRsuClient(simulated: false) { TimeoutMs = 50 };

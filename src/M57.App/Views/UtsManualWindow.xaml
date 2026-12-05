@@ -3,17 +3,17 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:M57.App.Localization"
         Title="{loc:Tr Manual.Title}" Width="1280" Height="780" MinWidth="1040" MinHeight="660"
-        WindowStartupLocation="CenterOwner" Background="#ECEFF4" FontFamily="Microsoft YaHei UI" FontSize="12">
+        WindowStartupLocation="CenterOwner" Background="{StaticResource WindowBrush}"
+        FontFamily="Microsoft YaHei UI" FontSize="12" UseLayoutRounding="True">
     <Window.Resources>
-        <!-- LabVIEW 绿色/灰色圆形开关按钮 -->
         <Style x:Key="LedToggleStyle" TargetType="ToggleButton">
             <Setter Property="Width" Value="38" />
             <Setter Property="Height" Value="30" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="#1E293B" />
-            <Setter Property="Background" Value="#CBD5E1" />
-            <Setter Property="BorderBrush" Value="#64748B" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="Background" Value="{StaticResource AccentLightBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -25,8 +25,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#22C55E" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#15803D" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource PassBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource PassBrush}" />
                                 <Setter Property="Foreground" Value="White" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -35,36 +35,83 @@
             </Setter>
         </Style>
 
-        <!-- 下陷白底读数框（Output Voltage / Output Current） -->
-        <Style x:Key="ReadoutBoxStyle" TargetType="TextBox">
+        <Style x:Key="ReadoutBoxStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="IsReadOnly" Value="True" />
             <Setter Property="Width" Value="78" />
-            <Setter Property="Height" Value="24" />
-            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="FontFamily" Value="Consolas, Microsoft YaHei UI" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="#F8FAFC" />
-            <Setter Property="BorderBrush" Value="#94A3B8" />
+            <Setter Property="Background" Value="{StaticResource WindowBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        </Style>
+        <Style x:Key="CompactButton" TargetType="Button" BasedOn="{StaticResource ToolButton}">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+        </Style>
+        <Style x:Key="FieldChip" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource AccentLightBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,1" />
+        </Style>
+        <Style x:Key="FieldChipText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="4,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="StatusCell" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="Pass">
+                    <Setter Property="Foreground" Value="{StaticResource PassBrush}" />
+                </Trigger>
+                <Trigger Property="Text" Value="Fail">
+                    <Setter Property="Foreground" Value="{StaticResource FailBrush}" />
+                </Trigger>
+                <Trigger Property="Text" Value="Error">
+                    <Setter Property="Foreground" Value="{StaticResource FailBrush}" />
+                </Trigger>
+                <Trigger Property="Text" Value="Warn">
+                    <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="SelectedCell" TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0" />
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{StaticResource RunBrush}" />
+                    <Setter Property="Foreground" Value="White" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Window.Resources>
 
-    <Border Padding="10" Background="#ECEFF4">
-        <Grid Background="#ECEFF4">
+    <Border Padding="12" Background="{StaticResource WindowBrush}">
+        <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- 顶部标题行: 居中 Manual Test -->
             <Grid Grid.Row="0" Margin="0,0,0,6">
-                <TextBlock Text="{loc:Tr Manual.Title}" FontSize="23" FontWeight="Bold" Foreground="#0F172A"
+                <TextBlock Text="{loc:Tr Manual.Title}" FontSize="20" FontWeight="SemiBold"
+                           Foreground="{StaticResource AccentBrush}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>
 
-            <!-- 主双栏区域：左侧 Step/Function/Debug 控制区 + 右侧 Output & Data.Display 9列表 -->
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="560" MinWidth="470" />
@@ -72,7 +119,6 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <!-- ==================== 左栏 ==================== -->
                 <Grid Grid.Column="0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -80,8 +126,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- 左上控制条：IG1 / VBAT / Voltage(V) / Module1..6 / Select Test Sequence File / Start & Stop -->
-                    <Border Grid.Row="0" Background="#E9EDF2" BorderBrush="#94A3B8" BorderThickness="1" Padding="7,6" Margin="0,0,0,6">
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="8,8" Margin="0,0,0,6">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -89,34 +134,33 @@
                                 <ColumnDefinition Width="90" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="80" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <!-- IG1 -->
                             <StackPanel Grid.Column="0" Margin="0,0,7,0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock x:Name="IgnitionLabel" Text="IG1" FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,2" />
-                                <ToggleButton x:Name="Ig1Toggle" Content="OFF" Style="{StaticResource LedToggleStyle}" Click="OnIg1Toggle" />
+                                <TextBlock x:Name="IgnitionLabel" Text="IG1" FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,2"
+                                           Foreground="{StaticResource MutedBrush}" />
+                                <ToggleButton x:Name="Ig1Toggle" Content="{loc:Tr Manual.ToggleOff}" Style="{StaticResource LedToggleStyle}" Click="OnIg1Toggle" />
                             </StackPanel>
 
-                            <!-- VBAT -->
                             <StackPanel Grid.Column="1" Margin="0,0,10,0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock x:Name="BatteryLabel" Text="VBAT" FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,2" />
-                                <ToggleButton x:Name="VbatToggle" Content="OFF" Style="{StaticResource LedToggleStyle}" Click="OnVbatToggle" />
+                                <TextBlock x:Name="BatteryLabel" Text="VBAT" FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,2"
+                                           Foreground="{StaticResource MutedBrush}" />
+                                <ToggleButton x:Name="VbatToggle" Content="{loc:Tr Manual.ToggleOff}" Style="{StaticResource LedToggleStyle}" Click="OnVbatToggle" />
                             </StackPanel>
 
-                            <!-- Voltage(V) + Module Selector -->
                             <StackPanel Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Center">
                                 <StackPanel x:Name="LegacyVoltageEntry">
-                                    <TextBlock Text="{loc:Tr Manual.Voltage}" FontSize="11" Margin="0,0,0,2" />
-                                    <TextBox x:Name="VoltageInputBox" Text="13.8" Height="22" Padding="4,1" FontFamily="Consolas"
-                                             VerticalContentAlignment="Center" Margin="0,0,0,3" KeyDown="OnVoltageBoxKeyDown" />
+                                    <TextBlock Text="{loc:Tr Manual.Voltage}" Style="{StaticResource FieldLabel}" Margin="0,0,0,2" />
+                                    <TextBox x:Name="VoltageInputBox" Text="13.8" FontFamily="Consolas, Microsoft YaHei UI"
+                                             Margin="0,0,0,3" KeyDown="OnVoltageBoxKeyDown" />
                                 </StackPanel>
-                                <ComboBox x:Name="TargetModuleCombo" Height="22" Padding="5,0,2,0" FontSize="11" FontWeight="SemiBold"
-                                          Foreground="#DC2626" SelectionChanged="OnTargetModuleChanged">
+                                <ComboBox x:Name="TargetModuleCombo" FontSize="11" FontWeight="SemiBold"
+                                          Foreground="{StaticResource FailBrush}" SelectionChanged="OnTargetModuleChanged">
                                     <ComboBoxItem Content="Module 1" />
                                     <ComboBoxItem Content="Module 2" />
                                     <ComboBoxItem Content="Module 3" />
@@ -126,123 +170,98 @@
                                 </ComboBox>
                             </StackPanel>
 
-                            <!-- Select Test Sequence File -->
                             <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,4,0">
                                 <DockPanel Margin="0,0,0,2">
-                                    <Button x:Name="BtnQuickPickSeq" Content="▾" Width="18" Height="15" FontSize="9" Padding="0"
+                                    <Button x:Name="BtnQuickPickSeq" Content="▾" Width="22" Height="18" FontSize="9" Padding="0"
                                             DockPanel.Dock="Right" Click="OnQuickPickSequenceClick"
+                                            Style="{StaticResource CompactButton}" Margin="4,0,0,0"
                                             ToolTip="{loc:Tr Manual.QuickPickTip}" />
-                                    <TextBlock Text="{loc:Tr Manual.SelectSeq}" FontSize="11" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:Tr Manual.SelectSeq}" Style="{StaticResource FieldLabel}" />
                                 </DockPanel>
                                 <TextBox x:Name="SequenceFilePathBox" Height="45" IsReadOnly="True" TextWrapping="Wrap"
-                                         VerticalScrollBarVisibility="Auto" Padding="4,2" Background="White"
-                                         BorderBrush="#94A3B8" FontFamily="Consolas" FontSize="11" />
+                                         VerticalScrollBarVisibility="Auto" Padding="4,2"
+                                         Background="{StaticResource WindowBrush}"
+                                         FontFamily="Consolas, Microsoft YaHei UI" FontSize="11" />
                             </StackPanel>
 
-                            <!-- File Browse / Reload Icon Buttons -->
                             <StackPanel Grid.Column="4" VerticalAlignment="Bottom" Margin="0,0,8,0">
                                 <Button x:Name="BtnBrowseSeq" Content="📂" ToolTip="{loc:Tr Manual.BrowseTip}" Click="OnBrowseSequenceClick"
-                                        Width="26" Height="22" Padding="0" Margin="0,0,0,2" />
+                                        Style="{StaticResource CompactButton}" Width="28" Padding="0" Margin="0,0,0,4" />
                                 <Button x:Name="BtnReloadSeq" Content="🔄" ToolTip="{loc:Tr Manual.ReloadTip}" Click="OnReloadSequenceClick"
-                                        Width="26" Height="22" Padding="0" />
+                                        Style="{StaticResource CompactButton}" Width="28" Padding="0" Margin="0" />
                             </StackPanel>
 
-                            <!-- Start / Stop 堆叠按钮 -->
                             <StackPanel Grid.Column="5" VerticalAlignment="Center">
-                                <Button x:Name="BtnStart" Click="OnStartSemiAutoClick" Height="26" Margin="0,0,0,4" FontWeight="SemiBold"
-                                        Background="#F8FAFC" BorderBrush="#64748B">
+                                <Button x:Name="BtnStart" Click="OnStartSemiAutoClick" Style="{StaticResource CompactButton}"
+                                        Margin="0,0,0,4" HorizontalAlignment="Stretch">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="▶" Foreground="#16A34A" Margin="0,0,4,0" />
-                                        <TextBlock Text="{loc:Tr Common.Start}" />
+                                        <TextBlock Text="▶" Foreground="{StaticResource PassBrush}" Margin="0,0,4,0" />
+                                        <TextBlock Text="{loc:Tr Common.Start}" FontWeight="SemiBold" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="BtnStop" Click="OnStopSemiAutoClick" Height="26" IsEnabled="False" FontWeight="SemiBold"
-                                        Background="#F8FAFC" BorderBrush="#64748B">
+                                <Button x:Name="BtnStop" Click="OnStopSemiAutoClick" IsEnabled="False"
+                                        Style="{StaticResource CompactButton}" Margin="0" HorizontalAlignment="Stretch">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="■" Foreground="#DC2626" Margin="0,0,4,0" />
-                                        <TextBlock Text="{loc:Tr Common.Stop}" />
+                                        <TextBlock Text="■" Foreground="{StaticResource FailBrush}" Margin="0,0,4,0" />
+                                        <TextBlock Text="{loc:Tr Common.Stop}" FontWeight="SemiBold" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
                             <Border x:Name="DmcPowerPanel" Grid.Row="1" Grid.ColumnSpan="6" Visibility="Collapsed"
-                                    Margin="0,7,0,0" Padding="0,6,0,0" BorderBrush="#CBD5E1" BorderThickness="0,1,0,0">
-                                <TextBlock x:Name="DmcPowerStatusText" Text="IT6726C • Checking..."
+                                    Margin="0,7,0,0" Padding="0,6,0,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                                <TextBlock x:Name="DmcPowerStatusText" Text="{loc:Tr Manual.It6726Checking}"
                                            FontWeight="SemiBold" VerticalAlignment="Center"
                                            ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                             </Border>
                         </Grid>
                     </Border>
 
-                    <!-- 左中执行列表区：Step / Function / Relay & CAN-UDS 页签 + 顶部 Send >> 与半自动步进选项 -->
                     <Grid Grid.Row="1" Margin="0,0,0,6">
-                        <TabControl x:Name="LeftModeTabs" Background="White" BorderBrush="#94A3B8" SelectionChanged="OnLeftTabSelectionChanged">
-                            <!-- 页签 1: Step (单步列表，支持 Ctrl / Shift 多选) -->
+                        <TabControl x:Name="LeftModeTabs" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" SelectionChanged="OnLeftTabSelectionChanged">
                             <TabItem Header="{loc:Tr Manual.Tab.Step}">
                                 <DataGrid x:Name="StepListGrid" Height="Auto" AutoGenerateColumns="False" CanUserAddRows="False"
                                           CanUserSortColumns="False"
                                           SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="All"
-                                          HorizontalGridLinesBrush="#E2E8F0" VerticalGridLinesBrush="#CBD5E1"
-                                          BorderThickness="0" Background="White" FontSize="11.5" RowHeight="22"
-                                          SelectionChanged="OnStepRowSelected" MouseDoubleClick="OnStepRowDoubleClick">
-                                    <DataGrid.CellStyle>
-                                        <Style TargetType="DataGridCell">
-                                            <Setter Property="BorderThickness" Value="0" />
-                                            <Style.Triggers>
-                                                <Trigger Property="IsSelected" Value="True">
-                                                    <Setter Property="Background" Value="#0000CC" />
-                                                    <Setter Property="Foreground" Value="White" />
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </DataGrid.CellStyle>
+                                          HorizontalGridLinesBrush="{StaticResource BorderBrush}" VerticalGridLinesBrush="{StaticResource BorderBrush}"
+                                          BorderThickness="0" Background="{StaticResource PanelBrush}" FontSize="11.5" RowHeight="24"
+                                          SelectionChanged="OnStepRowSelected" MouseDoubleClick="OnStepRowDoubleClick"
+                                          CellStyle="{StaticResource SelectedCell}">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="{loc:Tr Main.Col.Function}" Binding="{Binding Function}" Width="96" IsReadOnly="True" />
                                         <DataGridTextColumn Header="{loc:Tr Common.Type}" Binding="{Binding Type}" Width="92" IsReadOnly="True" />
                                         <DataGridTextColumn Header="{loc:Tr Main.Col.StepNo}" Binding="{Binding StepNo}" Width="140" IsReadOnly="True" />
-                                        <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="125" IsReadOnly="True" FontFamily="Consolas" />
-                                        <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="*" MinWidth="85" IsReadOnly="True" FontFamily="Consolas" />
+                                        <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="125" IsReadOnly="True" FontFamily="Consolas, Microsoft YaHei UI" />
+                                        <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="*" MinWidth="85" IsReadOnly="True" FontFamily="Consolas, Microsoft YaHei UI" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </TabItem>
 
-                            <!-- 页签 2: Function (分组列表，支持 Ctrl / Shift 多选) -->
                             <TabItem Header="{loc:Tr Manual.Tab.Function}">
                                 <DataGrid x:Name="FunctionListGrid" Height="Auto" AutoGenerateColumns="False" CanUserAddRows="False"
                                           CanUserSortColumns="False"
                                           SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="All"
-                                          HorizontalGridLinesBrush="#E2E8F0" VerticalGridLinesBrush="#CBD5E1"
-                                          BorderThickness="0" Background="White" FontSize="12" RowHeight="25"
-                                          SelectionChanged="OnFunctionSelectionChanged">
-                                    <DataGrid.CellStyle>
-                                        <Style TargetType="DataGridCell">
-                                            <Setter Property="BorderThickness" Value="0" />
-                                            <Style.Triggers>
-                                                <Trigger Property="IsSelected" Value="True">
-                                                    <Setter Property="Background" Value="#0000CC" />
-                                                    <Setter Property="Foreground" Value="White" />
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </DataGrid.CellStyle>
+                                          HorizontalGridLinesBrush="{StaticResource BorderBrush}" VerticalGridLinesBrush="{StaticResource BorderBrush}"
+                                          BorderThickness="0" Background="{StaticResource PanelBrush}" FontSize="12" RowHeight="26"
+                                          SelectionChanged="OnFunctionSelectionChanged"
+                                          CellStyle="{StaticResource SelectedCell}">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="{loc:Tr Manual.Col.FunctionGroup}" Binding="{Binding Function}" Width="*" IsReadOnly="True" FontWeight="SemiBold" />
                                         <DataGridTextColumn Header="{loc:Tr Common.Steps}" Binding="{Binding StepCount}" Width="75" IsReadOnly="True" />
-                                        <DataGridTextColumn Header="{loc:Tr Common.Status}" Binding="{Binding StatusText}" Width="100" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="{loc:Tr Common.Status}" Binding="{Binding StatusText}" Width="100" IsReadOnly="True" ElementStyle="{StaticResource StatusCell}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </TabItem>
 
-                            <!-- Tab 3: 6509 Relay & CAN/UDS Tools -->
                             <TabItem Header="{loc:Tr Manual.Tab.RelayCanUds}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
                                     <StackPanel>
                                         <GroupBox Header="{loc:Tr Manual.Group.Power}" Margin="0,0,0,8" Padding="8,6">
                                             <StackPanel>
                                                 <WrapPanel Margin="0,0,0,6">
-                                                    <Button x:Name="BtnPowerNominal" Content="{loc:Tr Manual.Btn.PowerN}" Click="OnPowerNominalClick" Height="24" Padding="8,0" Margin="0,0,5,0" FontWeight="SemiBold" />
-                                                    <Button x:Name="BtnPowerQuiescent" Content="{loc:Tr Manual.Btn.PowerQ}" Click="OnPowerQuiescentClick" Height="24" Padding="8,0" Margin="0,0,5,0" />
-                                                    <Button x:Name="BtnPowerAllOff" Content="{loc:Tr Manual.Btn.AllPowerOff}" Click="OnPowerAllOffClick" Height="24" Padding="8,0" Margin="0,0,5,0" />
-                                                    <Button Content="{loc:Tr Manual.Btn.WakeKeepAlive}" Click="OnWakeKeepAliveClick" Height="24" Padding="8,0" />
+                                                    <Button x:Name="BtnPowerNominal" Content="{loc:Tr Manual.Btn.PowerN}" Click="OnPowerNominalClick" Style="{StaticResource CompactButton}" />
+                                                    <Button x:Name="BtnPowerQuiescent" Content="{loc:Tr Manual.Btn.PowerQ}" Click="OnPowerQuiescentClick" Style="{StaticResource CompactButton}" />
+                                                    <Button x:Name="BtnPowerAllOff" Content="{loc:Tr Manual.Btn.AllPowerOff}" Click="OnPowerAllOffClick" Style="{StaticResource CompactButton}" />
+                                                    <Button Content="{loc:Tr Manual.Btn.WakeKeepAlive}" Click="OnWakeKeepAliveClick" Style="{StaticResource CompactButton}" Margin="0" />
                                                 </WrapPanel>
                                                 <WrapPanel x:Name="SupplyChannelsPanel">
                                                     <CheckBox x:Name="RelayAccCheck" Tag="ACC" Content="ACC" Click="OnRelayToggled" Margin="0,0,10,0" />
@@ -255,43 +274,44 @@
 
                                         <GroupBox Header="{loc:Tr Manual.Group.RelayMatrix}" Margin="0,0,0,8" Padding="8,6">
                                             <UniformGrid x:Name="RelayMatrixGrid" Columns="5">
-                                                <ToggleButton Content="SW1" Tag="SW1" Click="OnRelayToggled" Height="24" Margin="2" />
-                                                <ToggleButton Content="SW2" Tag="SW2" Click="OnRelayToggled" Height="24" Margin="2" />
-                                                <ToggleButton Content="FL" Tag="FL" Click="OnRelayToggled" Height="24" Margin="2" />
-                                                <ToggleButton Content="FR" Tag="FR" Click="OnRelayToggled" Height="24" Margin="2" />
-                                                <ToggleButton Content="RL" Tag="RL" Click="OnRelayToggled" Height="24" Margin="2" />
-                                                <ToggleButton Content="RR" Tag="RR" Click="OnRelayToggled" Height="24" Margin="2" />
-                                                <ToggleButton Content="Center" Tag="Center" Click="OnRelayToggled" Height="24" Margin="2" />
-                                                <ToggleButton Content="Avas" Tag="Avas" Click="OnRelayToggled" Height="24" Margin="2" />
-                                                <ToggleButton Content="Horn" Tag="Horn" Click="OnRelayToggled" Height="24" Margin="2" />
-                                                <Button Content="{loc:Tr Manual.Btn.AllOff}" Click="OnAllRelaysOff" Height="24" Margin="2" FontWeight="SemiBold" />
+                                                <ToggleButton Content="SW1" Tag="SW1" Click="OnRelayToggled" Height="26" Margin="2" />
+                                                <ToggleButton Content="SW2" Tag="SW2" Click="OnRelayToggled" Height="26" Margin="2" />
+                                                <ToggleButton Content="FL" Tag="FL" Click="OnRelayToggled" Height="26" Margin="2" />
+                                                <ToggleButton Content="FR" Tag="FR" Click="OnRelayToggled" Height="26" Margin="2" />
+                                                <ToggleButton Content="RL" Tag="RL" Click="OnRelayToggled" Height="26" Margin="2" />
+                                                <ToggleButton Content="RR" Tag="RR" Click="OnRelayToggled" Height="26" Margin="2" />
+                                                <ToggleButton Content="Center" Tag="Center" Click="OnRelayToggled" Height="26" Margin="2" />
+                                                <ToggleButton Content="Avas" Tag="Avas" Click="OnRelayToggled" Height="26" Margin="2" />
+                                                <ToggleButton Content="Horn" Tag="Horn" Click="OnRelayToggled" Height="26" Margin="2" />
+                                                <Button Content="{loc:Tr Manual.Btn.AllOff}" Click="OnAllRelaysOff" Style="{StaticResource CompactButton}" Height="26" Margin="2" HorizontalAlignment="Stretch" />
                                             </UniformGrid>
                                         </GroupBox>
 
                                         <GroupBox Header="{loc:Tr Manual.Group.CanUds}" Padding="8,6">
                                             <StackPanel>
                                                 <DockPanel Margin="0,0,0,5">
-                                                    <ComboBox x:Name="QuickPresetCombo" Width="155" Height="24" Margin="0,0,5,0" SelectionChanged="OnQuickPresetChanged" />
-                                                    <Button x:Name="BtnDirectSend" Content="{loc:Tr Common.SendArrows}" Click="OnDirectSendClick" DockPanel.Dock="Right" Width="74" Height="24" Margin="5,0,0,0" FontWeight="SemiBold" />
-                                                    <TextBox x:Name="DirectHexBox" Text="22 F1 89" Height="24" VerticalContentAlignment="Center" FontFamily="Consolas" />
+                                                    <ComboBox x:Name="QuickPresetCombo" Width="155" Margin="0,0,5,0" SelectionChanged="OnQuickPresetChanged" />
+                                                    <Button x:Name="BtnDirectSend" Content="{loc:Tr Common.SendArrows}" Click="OnDirectSendClick" DockPanel.Dock="Right" MinWidth="74" Style="{StaticResource CompactButton}" Margin="5,0,0,0" />
+                                                    <TextBox x:Name="DirectHexBox" Text="22 F1 89" FontFamily="Consolas, Microsoft YaHei UI" />
                                                 </DockPanel>
                                                 <WrapPanel Margin="0,0,0,5">
-                                                    <ComboBox x:Name="CanChannelCombo" Width="62" Height="22" SelectedIndex="0" Margin="0,0,5,0">
+                                                    <ComboBox x:Name="CanChannelCombo" Width="62" SelectedIndex="0" Margin="0,0,5,0">
                                                         <ComboBoxItem Content="CH 1" Tag="1" />
                                                         <ComboBoxItem Content="CH 2" Tag="2" />
                                                     </ComboBox>
-                                                    <ComboBox x:Name="CanKindCombo" Width="92" Height="22" SelectedIndex="0" Margin="0,0,5,0">
+                                                    <ComboBox x:Name="CanKindCombo" Width="92" SelectedIndex="0" Margin="0,0,5,0">
                                                         <ComboBoxItem Content="CAN 2.0" Tag="Can" />
                                                         <ComboBoxItem Content="CAN-FD" Tag="CanFd" />
                                                         <ComboBoxItem Content="FD BRS" Tag="CanFdBrs" />
                                                     </ComboBox>
-                                                    <TextBox x:Name="CanPeriodBox" Text="0" Width="42" Height="22" ToolTip="{loc:Tr Manual.PeriodTip}" Margin="0,0,5,0" />
-                                                    <ToggleButton x:Name="TesterPresentToggle" Content="3E 80: OFF" Click="OnToggleTesterPresent" Height="22" Padding="6,0" Margin="0,0,5,0" />
-                                                    <Button Content="{loc:Tr Manual.StopCyclic}" Click="OnStopCanCyclic" Height="22" Padding="6,0" Margin="0,0,5,0" />
-                                                    <Button Content="{loc:Tr Manual.CloseCan}" Click="OnCloseCan" Height="22" Padding="6,0" />
+                                                    <TextBox x:Name="CanPeriodBox" Text="0" Width="42" ToolTip="{loc:Tr Manual.PeriodTip}" Margin="0,0,5,0" />
+                                                    <ToggleButton x:Name="TesterPresentToggle" Content="{loc:Tr Manual.TesterPresentOff}" Click="OnToggleTesterPresent" Height="26" Padding="6,0" Margin="0,0,5,0" />
+                                                    <Button Content="{loc:Tr Manual.StopCyclic}" Click="OnStopCanCyclic" Style="{StaticResource CompactButton}" />
+                                                    <Button Content="{loc:Tr Manual.CloseCan}" Click="OnCloseCan" Style="{StaticResource CompactButton}" Margin="0" />
                                                 </WrapPanel>
                                                 <TextBox x:Name="CanMonitorBox" Height="150" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
-                                                         VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11" />
+                                                         VerticalScrollBarVisibility="Auto" FontFamily="Consolas, Microsoft YaHei UI" FontSize="11"
+                                                         Padding="6,4" Background="{StaticResource WindowBrush}" VerticalContentAlignment="Top" />
                                             </StackPanel>
                                         </GroupBox>
                                     </StackPanel>
@@ -299,17 +319,16 @@
                             </TabItem>
                         </TabControl>
 
-                        <!-- Semi-auto Send >> controls -->
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,2,0">
-                            <TextBlock x:Name="SelectionHintText" Text="{loc:Tr Manual.SelectionHint}" Foreground="#475569" FontSize="10.5"
+                            <TextBlock x:Name="SelectionHintText" Text="{loc:Tr Manual.SelectionHint}" Foreground="{StaticResource MutedBrush}" FontSize="10.5"
                                        VerticalAlignment="Center" Margin="0,0,6,0" />
                             <Button x:Name="BtnSendSingle" Content="{loc:Tr Common.SendArrows}" Click="OnSendStepClick" IsEnabled="False"
                                     Height="22" Padding="9,0" FontSize="11" FontWeight="SemiBold"
+                                    Style="{StaticResource CompactButton}"
                                     ToolTip="{loc:Tr Manual.SendSingleTip}" />
                         </StackPanel>
                     </Grid>
 
-                    <!-- 左下 2 分栏面板：调试参数输入 + Pause / Debug Send >> | Current Test Step -->
                     <Grid Grid.Row="2">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="1.22*" />
@@ -317,8 +336,7 @@
                             <ColumnDefinition Width="0.98*" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- 左下框：Type / Step No. / Command / Response + Pause / Debug Send >> -->
-                        <Border Grid.Column="0" Background="#E9EDF2" BorderBrush="#94A3B8" BorderThickness="1" Padding="6">
+                        <Border Grid.Column="0" Style="{StaticResource Card}" Padding="8">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -332,31 +350,31 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
+                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="26" />
                                     </Grid.RowDefinitions>
 
-                                    <Border Grid.Row="0" Grid.Column="0" Background="#EFF6FF" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1">
-                                        <TextBlock Text="{loc:Tr Common.Type}" FontSize="11" Foreground="#1E40AF" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0" />
+                                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldChip}">
+                                        <TextBlock Text="{loc:Tr Common.Type}" Style="{StaticResource FieldChipText}" />
                                     </Border>
-                                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="DebugTypeBox" Text="UDS" Height="22" Margin="2,1,0,1" FontFamily="Consolas" FontSize="11" VerticalContentAlignment="Center" />
+                                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="DebugTypeBox" Text="UDS" Margin="2,1,0,1" FontFamily="Consolas, Microsoft YaHei UI" FontSize="11" />
 
-                                    <Border Grid.Row="1" Grid.Column="0" Background="#EFF6FF" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1">
-                                        <TextBlock Text="{loc:Tr Main.Col.StepNo}" FontSize="11" Foreground="#1E40AF" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0" />
+                                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource FieldChip}">
+                                        <TextBlock Text="{loc:Tr Main.Col.StepNo}" Style="{StaticResource FieldChipText}" />
                                     </Border>
-                                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="DebugStepNoBox" Height="22" Margin="2,1,0,1" FontSize="11" VerticalContentAlignment="Center" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="DebugStepNoBox" Margin="2,1,0,1" FontSize="11" />
 
-                                    <Border Grid.Row="2" Grid.Column="0" Background="#EFF6FF" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1">
-                                        <TextBlock Text="{loc:Tr Main.Col.Command}" FontSize="11" Foreground="#1E40AF" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0" />
+                                    <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource FieldChip}">
+                                        <TextBlock Text="{loc:Tr Main.Col.Command}" Style="{StaticResource FieldChipText}" />
                                     </Border>
-                                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="DebugCommandBox" Text="22 F1 89" Height="22" Margin="2,1,0,1" FontFamily="Consolas" FontSize="11" VerticalContentAlignment="Center" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="DebugCommandBox" Text="22 F1 89" Margin="2,1,0,1" FontFamily="Consolas, Microsoft YaHei UI" FontSize="11" />
 
-                                    <Border Grid.Row="3" Grid.Column="0" Background="#EFF6FF" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1">
-                                        <TextBlock Text="{loc:Tr Main.Col.Response}" FontSize="11" Foreground="#1E40AF" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0" />
+                                    <Border Grid.Row="3" Grid.Column="0" Style="{StaticResource FieldChip}">
+                                        <TextBlock Text="{loc:Tr Main.Col.Response}" Style="{StaticResource FieldChipText}" />
                                     </Border>
-                                    <TextBox Grid.Row="3" Grid.Column="1" x:Name="DebugResponseBox" Height="22" Margin="2,1,0,1" FontFamily="Consolas" FontSize="11" VerticalContentAlignment="Center" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" x:Name="DebugResponseBox" Margin="2,1,0,1" FontFamily="Consolas, Microsoft YaHei UI" FontSize="11" />
                                 </Grid>
 
                                 <Grid Grid.Column="2">
@@ -365,23 +383,26 @@
                                         <RowDefinition Height="6" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
-                                    <Button Grid.Row="0" x:Name="BtnPauseResume" Click="OnPauseResumeClick" IsEnabled="False" FontWeight="SemiBold"
-                                            Background="#F8FAFC" BorderBrush="#64748B" ToolTip="{loc:Tr Manual.PauseTip}">
+                                    <Button Grid.Row="0" x:Name="BtnPauseResume" Click="OnPauseResumeClick" IsEnabled="False"
+                                            Style="{StaticResource ToolButton}" Height="NaN" Margin="0"
+                                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                            ToolTip="{loc:Tr Manual.PauseTip}">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock x:Name="PauseIconText" Text="⊗" Foreground="#DC2626" Margin="0,0,4,0" FontWeight="Bold" />
+                                            <TextBlock x:Name="PauseIconText" Text="⊗" Foreground="{StaticResource FailBrush}" Margin="0,0,4,0" FontWeight="Bold" />
                                             <TextBlock x:Name="PauseLabelText" Text="{loc:Tr Common.Pause}" />
                                         </StackPanel>
                                     </Button>
                                     <Button Grid.Row="2" x:Name="BtnDebugSend" Click="OnDebugSendClick" IsEnabled="False"
-                                            Background="#F8FAFC" BorderBrush="#64748B" ToolTip="{loc:Tr Manual.DebugSendTip}">
+                                            Style="{StaticResource ToolButton}" Height="NaN" Margin="0"
+                                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                            ToolTip="{loc:Tr Manual.DebugSendTip}">
                                         <TextBlock Text="{loc:Tr Manual.DebugSend}" TextAlignment="Center" FontSize="11" FontWeight="SemiBold" />
                                     </Button>
                                 </Grid>
                             </Grid>
                         </Border>
 
-                        <!-- Bottom Right: Current Test Step Status -->
-                        <Border Grid.Column="2" Background="#E9EDF2" BorderBrush="#94A3B8" BorderThickness="1" Padding="6">
+                        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="8">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="58" />
@@ -389,29 +410,30 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0" Background="#2563EB" BorderBrush="#1D4ED8" BorderThickness="1" CornerRadius="2">
+                                <Border Grid.Column="0" Background="{StaticResource AccentBrush}" CornerRadius="4">
                                     <TextBlock Text="{loc:Tr Debug.CurrentTestStep}" Foreground="White" FontWeight="Bold" FontSize="11"
-                                               TextAlignment="Center" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                               TextAlignment="Center" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                               TextWrapping="Wrap" />
                                 </Border>
 
                                 <Grid Grid.Column="2">
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
+                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="26" />
                                     </Grid.RowDefinitions>
-                                    <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1" Padding="4,0">
+                                    <Border Grid.Row="0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,1" Padding="4,0">
                                         <TextBlock x:Name="CurrentTargetText" Text="Module 1" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" />
                                     </Border>
-                                    <Border Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1" Padding="4,0">
+                                    <Border Grid.Row="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,1" Padding="4,0">
                                         <TextBlock x:Name="CurrentFunctionText" Text="-" VerticalAlignment="Center" FontSize="11" TextTrimming="CharacterEllipsis" />
                                     </Border>
-                                    <Border Grid.Row="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1" Padding="4,0">
+                                    <Border Grid.Row="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,1" Padding="4,0">
                                         <TextBlock x:Name="CurrentStepText" Text="-" VerticalAlignment="Center" FontSize="11" TextTrimming="CharacterEllipsis" />
                                     </Border>
-                                    <Border Grid.Row="3" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,1" Padding="4,0">
-                                        <TextBlock x:Name="CurrentExecStateText" Text="{loc:Tr Manual.ReadySingle}" VerticalAlignment="Center" FontSize="11" Foreground="#0369A1" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                    <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,1" Padding="4,0">
+                                        <TextBlock x:Name="CurrentExecStateText" Text="{loc:Tr Manual.ReadySingle}" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource RunBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                                     </Border>
                                 </Grid>
@@ -420,14 +442,12 @@
                     </Grid>
                 </Grid>
 
-                <!-- ==================== 右栏 ==================== -->
                 <Grid Grid.Column="2">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <!-- 右上工具条：CLEAR | Output Voltage | Output Current | Save | Exit -->
                     <Grid Grid.Row="0" Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -441,72 +461,53 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <Button Grid.Column="0" Click="OnClearDataGrid" Width="98" Height="36" Background="#F8FAFC" BorderBrush="#64748B">
+                        <Button Grid.Column="0" Click="OnClearDataGrid" MinWidth="98" Style="{StaticResource RibbonButton}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🔄" Foreground="#0284C7" Margin="0,0,5,0" />
+                                <TextBlock Text="🔄" Foreground="{StaticResource RunBrush}" Margin="0,0,5,0" />
                                 <TextBlock Text="{loc:Tr Common.CLEAR}" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
 
                         <StackPanel Grid.Column="2" HorizontalAlignment="Center">
-                            <TextBlock Text="{loc:Tr Manual.OutputVoltage}" FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,2" />
+                            <TextBlock Text="{loc:Tr Manual.OutputVoltage}" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" Margin="0,0,0,2" />
                             <TextBox x:Name="OutputVoltBox" Text="0.00" Style="{StaticResource ReadoutBoxStyle}" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="4" HorizontalAlignment="Center">
-                            <TextBlock Text="{loc:Tr Manual.OutputCurrent}" FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,2" />
+                            <TextBlock Text="{loc:Tr Manual.OutputCurrent}" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" Margin="0,0,0,2" />
                             <TextBox x:Name="OutputCurrBox" Text="0.00" Style="{StaticResource ReadoutBoxStyle}" />
                         </StackPanel>
 
-                        <Button Grid.Column="6" Click="OnSaveDisplayCsv" Width="96" Height="36" Background="#F8FAFC" BorderBrush="#64748B">
+                        <Button Grid.Column="6" Click="OnSaveDisplayCsv" MinWidth="96" Style="{StaticResource RibbonButton}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="💾" Margin="0,0,5,0" />
                                 <TextBlock Text="{loc:Tr Common.Save}" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Column="8" IsCancel="True" Width="96" Height="36" Background="#F8FAFC" BorderBrush="#64748B">
+                        <Button Grid.Column="8" IsCancel="True" MinWidth="96" Style="{StaticResource RibbonButton}" Margin="0">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="✖" Foreground="#DC2626" Margin="0,0,5,0" FontWeight="Bold" />
+                                <TextBlock Text="✖" Foreground="{StaticResource FailBrush}" Margin="0,0,5,0" FontWeight="Bold" />
                                 <TextBlock Text="{loc:Tr Common.Exit}" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
                     </Grid>
 
-                    <!-- 右侧主表：LabVIEW Data.Display 九列表格 -->
                     <DataGrid Grid.Row="1" x:Name="DisplayTableGrid" Height="Auto" AutoGenerateColumns="False" IsReadOnly="True"
                               HeadersVisibility="Column" GridLinesVisibility="All"
-                              HorizontalGridLinesBrush="#CBD5E1" VerticalGridLinesBrush="#CBD5E1"
-                              BorderBrush="#94A3B8" BorderThickness="1" Background="White"
-                              RowHeight="22" FontSize="11.5">
+                              HorizontalGridLinesBrush="{StaticResource BorderBrush}" VerticalGridLinesBrush="{StaticResource BorderBrush}"
+                              BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource PanelBrush}"
+                              RowHeight="24" FontSize="11.5">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="{loc:Tr Main.Col.Function}" Binding="{Binding Function}" Width="68" />
                             <DataGridTextColumn Header="{loc:Tr Main.Col.StepNo}" Binding="{Binding StepNo}" Width="124" />
-                            <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="84" FontFamily="Consolas" />
-                            <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="102" FontFamily="Consolas" />
-                            <DataGridTextColumn Header="{loc:Tr Main.Col.Data}" Binding="{Binding Data}" Width="*" MinWidth="64" FontFamily="Consolas" />
-                            <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMin}" Binding="{Binding LimitMin}" Width="76" FontFamily="Consolas" />
-                            <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMax}" Binding="{Binding LimitMax}" Width="76" FontFamily="Consolas" />
+                            <DataGridTextColumn Header="{loc:Tr Main.Col.Command}" Binding="{Binding Command}" Width="84" FontFamily="Consolas, Microsoft YaHei UI" />
+                            <DataGridTextColumn Header="{loc:Tr Main.Col.Response}" Binding="{Binding Response}" Width="102" FontFamily="Consolas, Microsoft YaHei UI" />
+                            <DataGridTextColumn Header="{loc:Tr Main.Col.Data}" Binding="{Binding Data}" Width="*" MinWidth="64" FontFamily="Consolas, Microsoft YaHei UI" />
+                            <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMin}" Binding="{Binding LimitMin}" Width="76" FontFamily="Consolas, Microsoft YaHei UI" />
+                            <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMax}" Binding="{Binding LimitMax}" Width="76" FontFamily="Consolas, Microsoft YaHei UI" />
                             <DataGridTextColumn Header="{loc:Tr Common.Unit}" Binding="{Binding Unit}" Width="40" />
-                            <DataGridTextColumn Header="{loc:Tr Common.Result}" Binding="{Binding Result}" Width="52">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Center" />
-                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                        <Style.Triggers>
-                                            <Trigger Property="Text" Value="Pass">
-                                                <Setter Property="Foreground" Value="#15803D" />
-                                            </Trigger>
-                                            <Trigger Property="Text" Value="Fail">
-                                                <Setter Property="Foreground" Value="#DC2626" />
-                                            </Trigger>
-                                            <Trigger Property="Text" Value="Error">
-                                                <Setter Property="Foreground" Value="#DC2626" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="{loc:Tr Common.Result}" Binding="{Binding Result}" Width="52" ElementStyle="{StaticResource StatusCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>

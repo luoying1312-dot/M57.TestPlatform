@@ -836,9 +836,248 @@ public sealed class RecheckFixTests
         Assert.Equal(SharedInstrumentLockKind.CmwRf, SharedBenchCoordinator.GetGroupLockKind(cmwItem));
         Assert.Equal(SharedInstrumentLockKind.DsgRf, SharedBenchCoordinator.GetGroupLockKind(dsgItem));
         Assert.Equal(SharedInstrumentLockKind.DsgRf, SharedBenchCoordinator.GetGroupLockKind(dsgStep));
-        Assert.Equal(SharedInstrumentLockKind.SharedPower, SharedBenchCoordinator.GetGroupLockKind(bubItem));
-        Assert.Equal(SharedInstrumentLockKind.SharedPower, SharedBenchCoordinator.GetGroupLockKind(pwrStep));
+        // 共享电源调压改为所有工位同步执行（SetSharedVoltageAsync），不再按分组独占
+        Assert.Equal(SharedInstrumentLockKind.None, SharedBenchCoordinator.GetGroupLockKind(bubItem));
+        Assert.Equal(SharedInstrumentLockKind.None, SharedBenchCoordinator.GetGroupLockKind(pwrStep));
         Assert.Equal(SharedInstrumentLockKind.None, SharedBenchCoordinator.GetGroupLockKind(normalItem));
+    }
+
+    [Theory]
+    [InlineData(new[] { true }, 1, TestStatus.Pass)]                 // 第一次 PASS 不重测
+    [InlineData(new[] { false, false, true }, 3, TestStatus.Pass)]   // FAIL 后重测，PASS 即停
+    [InlineData(new[] { false, false, false }, 3, TestStatus.Fail)]  // 测满次数，以最后一次为准
+    public async Task StepRetry_stops_on_first_pass_and_otherwise_retests_up_to_the_set_count(bool[] passes, int expectedCalls, TestStatus expected)
+    {
+        var item = new TestItemDefinition
+        {
+            Id = "IO-R010", Name = "ADC", Executor = ScriptFormat.LabViewExecutor,
+            Params = new JsonObject { ["retry_count"] = 3, ["lv_type"] = "ADC" },
+        };
+        var calls = 0;
+        var logs = new List<string>();
+        var (result, stopped) = await StepRetry.RunAsync(item, _ =>
+        {
+            var pass = passes[Math.Min(calls, passes.Length - 1)];
+            calls++;
+            return Task.FromResult((new TestResult { ItemId = item.Id, Status = pass ? TestStatus.Pass : TestStatus.Fail, Message = $"call {calls}" }, true));
+        }, logs.Add, CancellationToken.None);
+
+        Assert.True(stopped);
+        Assert.Equal(expectedCalls, calls);
+        Assert.Equal(expected, result.Status);
+        Assert.Equal(expectedCalls - 1, logs.Count);
+        if (expectedCalls > 1) Assert.StartsWith($"[Attempt {expectedCalls}/3] call {expectedCalls}", result.Message);
+    }
+
+    [Fact]
+    public void StepRetry_leaves_UDS_and_LVDS_retries_to_their_executors()
+    {
+        var uds = new TestItemDefinition { Executor = ScriptFormat.UdsExecutor, Params = new JsonObject { ["retry_count"] = 5 } };
+        var lvds = new TestItemDefinition { Executor = ScriptFormat.LabViewExecutor, Params = new JsonObject { ["retry_count"] = 5, ["lv_type"] = "LvdsGet" } };
+        var can = new TestItemDefinition { Executor = ScriptFormat.CanExecutor, Params = new JsonObject { ["retry_count"] = 5 } };
+        Assert.Equal(1, StepRetry.Attempts(uds));
+        Assert.Equal(1, StepRetry.Attempts(lvds));
+        Assert.Equal(5, StepRetry.Attempts(can));
+    }
+
+    [Fact]
+    public void SharedBench_follows_TestGroup_sequence_P_parallel_and_S_serial()
+    {
+        static TestItemDefinition Item(string group, string seq, string? lvType = null)
+        {
+            var p = new JsonObject { [ScriptFormat.GroupSequenceParam] = seq };
+            if (lvType is not null) p["lv_type"] = lvType;
+            return new TestItemDefinition { Id = group + "1", Group = group, Params = p };
+        }
+
+        // S：WIFI_TEST / BT_GET / RF_TX / RF_RX 整组轮流
+        Assert.Equal(SharedInstrumentLockKind.CmwRf, SharedBenchCoordinator.GetGroupLockKind(Item("WIFI_TEST", "S")));
+        Assert.Equal(SharedInstrumentLockKind.CmwRf, SharedBenchCoordinator.GetGroupLockKind(Item("BT_GET", "S")));
+        Assert.Equal(SharedInstrumentLockKind.CmwRf, SharedBenchCoordinator.GetGroupLockKind(Item("RF_TX", "S")));
+        Assert.Equal(SharedInstrumentLockKind.CmwRf, SharedBenchCoordinator.GetGroupLockKind(Item("RF_RX", "S")));
+        Assert.Equal(SharedInstrumentLockKind.SerialGroup, SharedBenchCoordinator.GetGroupLockKind(Item("CustomS", "S")));
+        // P：不再按分组名整组独占
+        Assert.Equal(SharedInstrumentLockKind.None, SharedBenchCoordinator.GetGroupLockKind(Item("BT_CFG_P", "P")));
+        Assert.Equal(SharedInstrumentLockKind.None, SharedBenchCoordinator.GetGroupLockKind(Item("CMW_OFF", "P")));
+        Assert.Equal(SharedInstrumentLockKind.None, SharedBenchCoordinator.GetGroupLockKind(Item("FM87", "P")));
+        Assert.Equal(SharedInstrumentLockKind.None, SharedBenchCoordinator.GetGroupLockKind(Item("BUB_Sleep_8V", "P")));
+        // P 分组里真正操作共享仪器的单步仍按仪器独占
+        Assert.Equal(SharedInstrumentLockKind.DsgRf, SharedBenchCoordinator.GetGroupLockKind(Item("FM87", "P", "FM")));
+        Assert.Equal(SharedInstrumentLockKind.None, SharedBenchCoordinator.GetGroupLockKind(Item("BUB_Sleep_8V", "P", "Power")));
+        // S 分组里的共享电源调压也不能持锁等待（否则与排队工位互相卡死）
+        var sPower = Item("RF_TX", "S", "Power");
+        sPower.Executor = ScriptFormat.LabViewExecutor;
+        Assert.Equal(SharedInstrumentLockKind.None, SharedBenchCoordinator.GetGroupLockKind(sPower));
+    }
+
+    private sealed class CountingSupply : IPowerSupply
+    {
+        public readonly List<double> Volts = new();
+        public Task SetVoltageAsync(double volts, CancellationToken ct = default) { lock (Volts) Volts.Add(volts); return Task.CompletedTask; }
+        public Task SetOutputAsync(bool on, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task SharedVoltage_waits_for_all_running_stations_then_sets_once()
+    {
+        var psu = new CountingSupply();
+        var bench = new SharedBenchCoordinator(psu, null);
+        bench.BeginRun([0, 1, 2]);
+
+        var s0 = bench.SetSharedVoltageAsync(0, 8, CancellationToken.None);
+        var s1 = bench.SetSharedVoltageAsync(1, 8, CancellationToken.None);
+        await Task.Delay(100);
+        Assert.False(s0.IsCompleted);           // 工位 3 还在做别的测试，不能先降压
+        Assert.Empty(psu.Volts);
+
+        var s2 = bench.SetSharedVoltageAsync(2, 8, CancellationToken.None);
+        await Task.WhenAll(s0, s1, s2).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal([8.0], psu.Volts);         // 只设一次
+
+        // 下一次调压（回 14 V）同样同步；结束的工位退出后不再等它
+        var b0 = bench.SetSharedVoltageAsync(0, 14, CancellationToken.None);
+        var b1 = bench.SetSharedVoltageAsync(1, 14, CancellationToken.None);
+        await Task.Delay(100);
+        Assert.False(b0.IsCompleted);
+        bench.Leave(2);
+        await Task.WhenAll(b0, b1).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal([8.0, 14.0], psu.Volts);
+    }
+
+    [Fact]
+    public async Task GroupBoundary_AM_FM_groups_wait_for_all_running_stations()
+    {
+        var bench = new SharedBenchCoordinator(null, null);
+        bench.BeginRun([0, 1, 2]);
+
+        // 进入 FM：工位 1、2 先到，工位 3 还在做上一组，不能先开始 FM
+        var e0 = bench.PassGroupBoundaryAsync(0, "BT_GET", "FM", CancellationToken.None);
+        var e1 = bench.PassGroupBoundaryAsync(1, "BT_GET", "FM", CancellationToken.None);
+        await Task.Delay(100);
+        Assert.False(e0.IsCompleted);
+        Assert.False(e1.IsCompleted);
+        var e2 = bench.PassGroupBoundaryAsync(2, "BT_GET", "FM", CancellationToken.None);
+        await Task.WhenAll(e0, e1, e2).WaitAsync(TimeSpan.FromSeconds(5));
+
+        // FM 做完进 FM87：要等所有工位都做完 FM；中途结束的工位退出后不再等它
+        var x0 = bench.PassGroupBoundaryAsync(0, "FM", "FM87", CancellationToken.None);
+        var x1 = bench.PassGroupBoundaryAsync(1, "FM", "FM87", CancellationToken.None);
+        await Task.Delay(100);
+        Assert.False(x0.IsCompleted);
+        bench.Leave(2);
+        await Task.WhenAll(x0, x1).WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void LvdsImageStore_names_channels_from_script_and_finds_latest_image()
+    {
+        TestItemDefinition Comp(string cmd) => new()
+        {
+            Id = cmd, Name = cmd, Group = "LVDS_Test",
+            Params = new System.Text.Json.Nodes.JsonObject { ["lv_type"] = "LvdsStartComp", ["lv_command"] = cmd },
+        };
+        var names = M57.Core.Scripts.LvdsImageStore.NamesFromScript(
+        [
+            Comp("FID-LvdsComp[0_0_2000_101_1500_101_400_00FF00_0_1000]"),
+            Comp("ABT-LvdsComp[1_1_7000_901_2900_281_1280_FE0000_EB1414_1000]"),
+            Comp("SSR-LvdsComp[2_2_2000_101_1000_101_1000_00A000_FFFFFF_1000]"),
+        ]);
+        Assert.Equal("FID", names[(0, 1)]);
+        Assert.Equal("ABT", names[(1, 2)]);
+        Assert.Equal("SSR", names[(2, 3)]);
+
+        Assert.Equal(new DateTime(2026, 12, 4, 16, 33, 59, 351), M57.Core.Scripts.LvdsImageStore.ParseTimestamp("20261204163359351"));
+
+        const int station = 90;   // 测试专用工位号，避免碰到真实图片目录
+        var dir = M57.Core.Scripts.LvdsImageStore.ChannelDirectory(station, 1, 2);
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(dir, "REF_20261204160548404.png"), [1]);
+            File.WriteAllBytes(Path.Combine(dir, "ERR_20261204163412678.png"), [1]);
+            File.WriteAllBytes(Path.Combine(dir, "notes.txt"), [1]);
+            var latest = M57.Core.Scripts.LvdsImageStore.Latest(station, 1, 2);
+            Assert.NotNull(latest);
+            Assert.True(latest!.IsError);
+            Assert.EndsWith("ERR_20261204163412678.png", latest.Path);
+            Assert.Contains(M57.Core.Scripts.LvdsImageStore.DiscoverChannels(names), c => c.CardIndex == 1 && c.Channel == 2 && c.Name == "ABT");
+            Assert.Null(M57.Core.Scripts.LvdsImageStore.Latest(station, 0, 1));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void Dsg815_same_rf_setting_is_not_resent_by_other_stations()
+    {
+        var t0 = new DateTime(2026, 12, 4, 16, 0, 0);
+        M57.Core.Scripts.RigolDsg815LfStep.ResetRfState();
+        try
+        {
+            // 第一个工位必须完整下发
+            Assert.False(M57.Core.Scripts.RigolDsg815LfStep.CanSkipRfMode("AM", null, t0));
+            M57.Core.Scripts.RigolDsg815LfStep.RecordRfMode("AM", null, t0);
+            // 同组其他工位：信号源已是 AM，不再重发（避免输出中断打断别的工位）
+            Assert.True(M57.Core.Scripts.RigolDsg815LfStep.CanSkipRfMode("AM", null, t0.AddSeconds(2)));
+            // 切到 FM：第一次要发；载波原来在 990 kHz，FM_F 也必须发
+            Assert.False(M57.Core.Scripts.RigolDsg815LfStep.CanSkipRfMode("FM", null, t0.AddSeconds(3)));
+            M57.Core.Scripts.RigolDsg815LfStep.RecordRfMode("FM", null, t0.AddSeconds(3));
+            Assert.False(M57.Core.Scripts.RigolDsg815LfStep.CanSkipRfMode("FM_F", 99.9, t0.AddSeconds(3)));
+            M57.Core.Scripts.RigolDsg815LfStep.RecordRfMode("FM_F", 99.9, t0.AddSeconds(3));
+            Assert.True(M57.Core.Scripts.RigolDsg815LfStep.CanSkipRfMode("FM", null, t0.AddSeconds(4)));
+            Assert.True(M57.Core.Scripts.RigolDsg815LfStep.CanSkipRfMode("FM_F", 99.9, t0.AddSeconds(4)));
+            // FM87：频点不同必须发
+            Assert.False(M57.Core.Scripts.RigolDsg815LfStep.CanSkipRfMode("FM_F", 87.5, t0.AddSeconds(5)));
+            // 关信号源：第一次发，之后的工位跳过
+            Assert.False(M57.Core.Scripts.RigolDsg815LfStep.CanSkipRfMode("RF_OFF", null, t0.AddSeconds(6)));
+            M57.Core.Scripts.RigolDsg815LfStep.RecordRfMode("RF_OFF", null, t0.AddSeconds(6));
+            Assert.True(M57.Core.Scripts.RigolDsg815LfStep.CanSkipRfMode("RF_OFF", null, t0.AddSeconds(7)));
+            // 长时间没人用：不再信任缓存，重新完整下发
+            Assert.False(M57.Core.Scripts.RigolDsg815LfStep.CanSkipRfMode("RF_OFF", null, t0.AddMinutes(10)));
+        }
+        finally { M57.Core.Scripts.RigolDsg815LfStep.ResetRfState(); }
+    }
+
+    [Fact]
+    public async Task GroupBoundary_rf_off_in_synced_group_waits_for_all_stations()
+    {
+        var rfOff = new TestItemDefinition { Id = "x", Name = "RF_OFF", Group = "FM108", Params = new System.Text.Json.Nodes.JsonObject { ["lv_type"] = "RF_OFF" } };
+        var rfOffDab = new TestItemDefinition { Id = "y", Name = "RF_OFF", Group = "DAB", Params = new System.Text.Json.Nodes.JsonObject { ["lv_type"] = "RF_OFF" } };
+        Assert.True(SharedBenchCoordinator.NeedsStepSync(rfOff));
+        Assert.False(SharedBenchCoordinator.NeedsStepSync(rfOffDab));
+
+        var bench = new SharedBenchCoordinator(null, null);
+        bench.BeginRun([0, 1]);
+        var a = bench.SyncAllStationsAsync(0, "FM108 RF_OFF", CancellationToken.None);
+        await Task.Delay(100);
+        Assert.False(a.IsCompleted);     // 工位 2 还在测 FM108，不能先关信号源
+        var b = bench.SyncAllStationsAsync(1, "FM108 RF_OFF", CancellationToken.None);
+        await Task.WhenAll(a, b).WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task GroupBoundary_skips_other_groups_and_single_station()
+    {
+        Assert.False(SharedBenchCoordinator.NeedsGroupBoundarySync("SIM", "A2B"));
+        Assert.False(SharedBenchCoordinator.NeedsGroupBoundarySync("FM", "FM"));
+        Assert.True(SharedBenchCoordinator.NeedsGroupBoundarySync("AVAS", "AM"));
+        Assert.True(SharedBenchCoordinator.NeedsGroupBoundarySync("FM108", "RF_TX"));
+
+        var bench = new SharedBenchCoordinator(null, null);
+        bench.BeginRun([0, 1]);
+        // 普通分组切换不等待
+        await bench.PassGroupBoundaryAsync(0, "SIM", "A2B", CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+        // 单工位运行不等待
+        bench.BeginRun([0]);
+        await bench.PassGroupBoundaryAsync(0, "AVAS", "AM", CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task SharedVoltage_without_parallel_run_sets_directly()
+    {
+        var psu = new CountingSupply();
+        var bench = new SharedBenchCoordinator(psu, null);
+        await bench.SetSharedVoltageAsync(0, 14, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal([14.0], psu.Volts);
     }
 
     [Fact]
@@ -999,6 +1238,55 @@ public sealed class RecheckFixTests
         Assert.False(kl30);
         Assert.False(ign);
         Assert.All(bits, b => Assert.Equal('0', b));
+    }
+
+    [Fact]
+    public void DmcManualConfig_sleep_forces_horn_and_tbox_mute_inputs_on_and_leaves_other_relays()
+    {
+        var dmc = new M57.Core.Bench.DmcManualConfig
+        {
+            Port = "COM20",
+            ModuleId = 1,
+            Kl30Channel = 1,
+            IgnitionChannel = 17,
+            NamedRelays = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["IO1"] = 12,
+                ["DOIP_ACT_IN"] = 16,
+                ["WLP_Alarm"] = 18,
+                ["ECALLKEY_IN"] = 20,
+                ["ResSingle"] = 21,
+            },
+        };
+
+        var bits = new char[48];
+        Array.Fill(bits, '0');
+        foreach (var ch in new[] { 1, 12, 16, 17, 20, 21 })
+            bits[ch - 1] = '1';
+        var touched = new List<int>();
+        string Send(string cmd)
+        {
+            var ch = int.Parse(cmd.Substring(5, 2));
+            touched.Add(ch);
+            bits[ch - 1] = cmd[^1];
+            return cmd + ",OK";
+        }
+
+        // 已是 ON：保持 ON，不下发指令；其他继电器（IO1/DOIP_ACT_IN/WLP_Alarm）一律不动
+        Assert.True(dmc.ApplySleepIoStates(CancellationToken.None, () => new string(bits), Send));
+        Assert.Equal('1', bits[19]);
+        Assert.Equal('1', bits[20]);
+        Assert.Empty(touched);
+        Assert.Equal('1', bits[11]);
+        Assert.Equal('1', bits[15]);
+        Assert.Equal('0', bits[17]);
+
+        // 脚本 AIRBAG 组结束时两路为 F：Sleep-T 必须把它们拉回 ON，DUT 才能休眠
+        bits[19] = '0'; bits[20] = '0'; touched.Clear();
+        Assert.True(dmc.ApplySleepIoStates(CancellationToken.None, () => new string(bits), Send));
+        Assert.Equal('1', bits[19]);
+        Assert.Equal('1', bits[20]);
+        Assert.Equal([20, 21], touched.Distinct().Order());
     }
 
     [Fact]

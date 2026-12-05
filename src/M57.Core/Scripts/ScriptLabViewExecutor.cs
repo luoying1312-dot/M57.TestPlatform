@@ -114,10 +114,10 @@ public sealed partial class ScriptLabViewExecutor : ITestExecutor
         {
             var volts = ParsePowerVoltage(command);
             var power = ctx.Hub.PowerSupply;
-            if (power is null && ctx.Hub.SharedBench is { PowerSupply: { } sharedPower })
+            if (power is null && ctx.Hub.SharedBench is { HasPowerSupply: true })
             {
-                using var _ = await ctx.Hub.SharedBench.AcquireSharedPowerLockAsync(ctx.StationIndex, ct).ConfigureAwait(false);
-                await sharedPower.SetVoltageAsync(volts, ct).ConfigureAwait(false);
+                // 共享电源会同时改变所有工位的供电：等并行的工位都走到这一步再统一调压
+                await ctx.Hub.SharedBench.SetSharedVoltageAsync(ctx.StationIndex, volts, ct).ConfigureAwait(false);
                 if (!ctx.Simulated && item.Params.GetString("src_sheet") is "BUB_Sleep_8V" or "BUB_Sleep_N")
                     await Task.Delay(500, ct).ConfigureAwait(false);
                 result.Measurements.Add(Measurement.Number("Voltage setpoint", volts, "V", null, null, true));
@@ -180,26 +180,11 @@ public sealed partial class ScriptLabViewExecutor : ITestExecutor
                 if (upperCmd == "SLEEP-T")
                 {
                     SetStationSleepQuiet(ctx.StationIndex, true);
-                    dmc.CloseIoRelaysToIdle(ct);
-                    Exception? pwmError = null;
-                    try { dmc.StopPwmOutputs(ct); }
-                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                    catch (Exception ex)
-                    {
-                        pwmError = ex;
-                        ctx.Error(item.Id, ex.Message);
-                    }
-                    ctx.Hub.CloseScriptLin();
-                    try
-                    {
-                        _ = dmc.OperateRelays("IGON_CDCU", false, ct);
-                    }
-                    catch (Exception relayEx) when (pwmError is not null && !(relayEx is OperationCanceledException && ct.IsCancellationRequested))
-                    {
-                        throw new InvalidOperationException($"{pwmError.Message}; IGON_CDCU off also failed: {relayEx.Message}",
-                            new AggregateException(pwmError, relayEx));
-                    }
-                    if (pwmError is not null) throw pwmError;
+                    // Sleep-T：HornRlyCtrSw(ECALLKEY_IN) / Extern_TBox_Mute_IN(ResSingle) 置 ON（DUT 休眠必需），再断开 IGON_CDCU；
+                    // 不复位其他 IO/CAN 继电器，也不动 PWM/LIN
+                    if (!dmc.ApplySleepIoStates(ct))
+                        throw new IOException("Sleep-T: HornRlyCtrSw / Extern_TBox_Mute_IN did not read back ON.");
+                    _ = dmc.OperateRelays("IGON_CDCU", false, ct);
                     await Task.Delay(150, ct).ConfigureAwait(false);
                     result.Measurements.Add(Measurement.Text(command, "IGON OFF", null, true));
                     result.JudgeFromMeasurements("IGON OFF");

@@ -80,12 +80,38 @@ public sealed class DmcManualConfig
          group.Equals("AIRBAG", StringComparison.OrdinalIgnoreCase) ||
          group.Equals("A2B", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// 执行 Sleep-T 时必须置为 ON 的信号（实机验证：两路 ON 时 DUT 才能休眠）：
+    /// ECALLKEY_IN（脚本 HornRlyCtrSw-T）与 ResSingle（脚本 Extern_TBox_Mute_IN-T）。
+    /// Sleep-T 不复位其他继电器；分组结束不再自动复位，继电器状态按脚本走，仅单次测试运行结束时按 <see cref="IdleSafeIoStates"/> 复位。
+    /// </summary>
+    public static readonly (string Name, bool High)[] SleepRequiredIoStates =
+    [
+        ("ECALLKEY_IN", true), ("ResSingle", true),
+    ];
+
     /// <summary>将本工位已映射的 IO 测试继电器关闭/恢复到不影响休眠的安全空闲状态。</summary>
     public bool CloseIoRelaysToIdle(CancellationToken ct)
     {
         var ops = IdleSafeIoStates.Where(op => NamedRelays.ContainsKey(op.Name)).ToList();
         return ops.Count == 0 || OperateNamedRelays(ops, ct);
     }
+
+    /// <summary>Sleep-T 用：只把 <see cref="SleepRequiredIoStates"/> 中本工位已映射的信号置为 ON，不动其他继电器。</summary>
+    public bool ApplySleepIoStates(CancellationToken ct)
+    {
+        var ops = SleepIoOps();
+        return ops.Count == 0 || OperateNamedRelays(ops, ct);
+    }
+
+    internal bool ApplySleepIoStates(CancellationToken ct, Func<string> readOutputs, Func<string, string> sendCommand)
+    {
+        var ops = SleepIoOps();
+        return ops.Count == 0 || OperateNamedRelays(ops, ct, readOutputs, sendCommand);
+    }
+
+    private List<(string Name, bool High)> SleepIoOps() =>
+        SleepRequiredIoStates.Where(op => NamedRelays.ContainsKey(op.Name)).ToList();
 
     /// <summary>
     /// 尝试将本工位已映射的全部 PWM 输出归零（0 Hz / 0%），返回所有归零失败的通道与异常，不静默吞掉错误。

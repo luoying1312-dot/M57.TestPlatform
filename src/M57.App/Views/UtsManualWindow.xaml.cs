@@ -8,6 +8,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using M57.App.Localization;
 using M57.App.ViewModels;
 using M57.Core.Bench;
 using M57.Core.Engine;
@@ -96,7 +97,7 @@ public partial class UtsManualWindow : Window
             }
             catch (Exception ex)
             {
-                CurrentExecStateText.Text = "Manual window init failed: " + ex.Message;
+                CurrentExecStateText.Text = Loc.F("Manual.InitFailed", ex.Message);
             }
             finally
             {
@@ -111,8 +112,8 @@ public partial class UtsManualWindow : Window
         UpdateControlStates();
         UpdateSelectionSummary();
         CurrentExecStateText.Text = !string.IsNullOrWhiteSpace(_selectedScriptPath)
-            ? "Sequence not loaded — click 🔄 Refresh (or use 📂/▾ to pick a file)"
-            : "Default sequence not found — use 📂/▾ to pick a file then click 🔄 Refresh";
+            ? Loc.T("Manual.SeqNotLoaded")
+            : Loc.T("Manual.DefaultSeqMissing");
     }
 
     private int? CurrentStationIndex => Math.Clamp(TargetModuleCombo.SelectedIndex, 0, 5);
@@ -185,7 +186,13 @@ public partial class UtsManualWindow : Window
         }
 
         foreach (var grp in _stepItems.GroupBy(s => s.Function))
-            _functionItems.Add(new ManualFunctionGroupItem(grp.Key, grp.Count(), grp.Any(x => x.Include)));
+        {
+            var group = new ManualFunctionGroupItem(grp.Key, grp.Count(), grp.Any(x => x.Include))
+            {
+                StatusText = Loc.T("Common.Ready")
+            };
+            _functionItems.Add(group);
+        }
 
         _selectedScriptPath = path;
         _vm.ManualScriptPath = path;
@@ -237,26 +244,26 @@ public partial class UtsManualWindow : Window
     {
         if (LeftModeTabs.SelectedIndex == 2)
         {
-            BtnSendSingle.Content = "Send >>";
-            SelectionHintText.Text = "Relay / CAN / UDS";
+            BtnSendSingle.Content = Loc.T("Common.SendArrows");
+            SelectionHintText.Text = Loc.T("Manual.Hint.RelayCanUds");
             return;
         }
 
         var targets = GetSendTargets();
         if (targets.Count > 1)
         {
-            BtnSendSingle.Content = $"Send >> ({targets.Count})";
-            SelectionHintText.Text = $"{targets.Count} steps (Ctrl/Shift)";
+            BtnSendSingle.Content = Loc.F("Manual.SendCount", targets.Count);
+            SelectionHintText.Text = Loc.F("Manual.Hint.Steps", targets.Count);
         }
         else if (targets.Count == 1)
         {
-            BtnSendSingle.Content = "Send >>";
-            SelectionHintText.Text = "1 step (Ctrl/Shift)";
+            BtnSendSingle.Content = Loc.T("Common.SendArrows");
+            SelectionHintText.Text = Loc.T("Manual.SelectionHint");
         }
         else
         {
-            BtnSendSingle.Content = "Send >>";
-            SelectionHintText.Text = "Select steps";
+            BtnSendSingle.Content = Loc.T("Common.SendArrows");
+            SelectionHintText.Text = Loc.T("Manual.Hint.SelectSteps");
         }
     }
 
@@ -295,13 +302,13 @@ public partial class UtsManualWindow : Window
         if (_vm.HasDmcManualMode && _vm.HasDmcManualMapping(CurrentStationIndex) &&
             (_sessionStarted || _dmcCleanupPending || _dmcRestoreCurrentAmps.HasValue || _powerCts is not null || _dmcPower?.IsVerifiedOff == false))
             RequestDmcStop();
-        CurrentExecStateText.Text = "Closing and verifying power output OFF...";
+        CurrentExecStateText.Text = Loc.T("Manual.ClosingPowerOff");
         if (!await ShutdownPowerOnCloseAsync() && !_vm.Project.UseSimulation)
         {
             var forceClose = System.Windows.MessageBox.Show(
                 this,
-                "安全断电或后台任务清理未完全成功（可能仍有指令未响应）。\n是否强制关闭 Manual Test 窗口？\n\n选择“是”将立即关闭窗口，选择“否”留在当前界面重试。",
-                "退出确认",
+                Loc.T("Manual.ForceCloseBody"),
+                Loc.T("Manual.ForceCloseTitle"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             if (forceClose != MessageBoxResult.Yes)
@@ -332,7 +339,7 @@ public partial class UtsManualWindow : Window
         catch (Exception ex)
         {
             _vm.LogManualWarning($"[Manual] Power-off cleanup error on window close: {ex.Message}");
-            CurrentExecStateText.Text = "Power-off cleanup error: " + ex.Message;
+            CurrentExecStateText.Text = Loc.F("Manual.PowerOffCleanupError", ex.Message);
             return false;
         }
     }
@@ -350,7 +357,7 @@ public partial class UtsManualWindow : Window
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                failures.Add("Power output OFF verification failed: " + ex.Message);
+                failures.Add(Loc.F("Manual.PowerOffVerifyFailed", ex.Message));
             }
         }
         var execution = _sendExecution;
@@ -366,10 +373,10 @@ public partial class UtsManualWindow : Window
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested && waitCts.IsCancellationRequested)
             {
-                failures.Add("FigKey task did not stop within 3s");
+                failures.Add(Loc.T("Manual.FigKeyStopTimeout"));
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
-            catch (Exception e) when (!ct.IsCancellationRequested) { failures.Add($"FigKey cleanup error: {e.Message}"); }
+            catch (Exception e) when (!ct.IsCancellationRequested) { failures.Add(Loc.F("Manual.FigKeyCleanupError", e.Message)); }
         }
         if (execution is not null)
         {
@@ -378,10 +385,10 @@ public partial class UtsManualWindow : Window
             try { await execution.WaitAsync(waitCts.Token); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested && waitCts.IsCancellationRequested)
             {
-                failures.Add("Active manual step did not stop within 3s");
+                failures.Add(Loc.T("Manual.StepStopTimeout"));
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
-            catch (Exception e) when (!ct.IsCancellationRequested) { failures.Add($"Send cleanup error: {e.Message}"); }
+            catch (Exception e) when (!ct.IsCancellationRequested) { failures.Add(Loc.F("Manual.SendCleanupError", e.Message)); }
         }
 
         var dmcReset = false;
@@ -400,7 +407,7 @@ public partial class UtsManualWindow : Window
                     _dmcRelayCleanupPending = false;
                     dmcReset = true;
                 }
-                catch (Exception ex) when (!ct.IsCancellationRequested) { failures.Add("DMC reset failed: " + ex.Message); }
+                catch (Exception ex) when (!ct.IsCancellationRequested) { failures.Add(Loc.F("Manual.DmcResetFailed", ex.Message)); }
             }
             if (failures.Count == 0)
                 _dmcCleanupPending = false;
@@ -412,14 +419,14 @@ public partial class UtsManualWindow : Window
                 var pwrRes = await _vm.ManualSetPowerResultAsync(0, false, stationIndex);
                 if (!pwrRes.Success) failures.Add(pwrRes.Message);
             }
-            catch (Exception ex) { failures.Add("Power off error: " + ex.Message); }
+            catch (Exception ex) { failures.Add(Loc.F("Manual.PowerOffError", ex.Message)); }
 
             try
             {
                 var relayRes = await _vm.ManualSetRelayResultAsync("ALL", false);
                 if (!relayRes.Success) failures.Add(relayRes.Message);
             }
-            catch (Exception ex) { failures.Add("Relay off error: " + ex.Message); }
+            catch (Exception ex) { failures.Add(Loc.F("Manual.RelayOffError", ex.Message)); }
         }
 
         try
@@ -428,7 +435,7 @@ public partial class UtsManualWindow : Window
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            failures.Add("CAN cleanup error: " + ex.Message);
+            failures.Add(Loc.F("Manual.CanCleanupError", ex.Message));
         }
 
         try
@@ -441,13 +448,13 @@ public partial class UtsManualWindow : Window
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            failures.Add("ECU disconnect error: " + ex.Message);
+            failures.Add(Loc.F("Manual.EcuDisconnectError", ex.Message));
         }
 
         return failures.Count == 0
-            ? new(true, dmcReset ? "Power output, KL30 and IGON_CDCU verified OFF."
-                : dmcMode ? "DMC manual session stopped." : "All power off & reset")
-            : new(false, "Power-off cleanup had failures: " + string.Join("; ", failures));
+            ? new(true, dmcReset ? Loc.T("Manual.PowerVerifiedOff")
+                : dmcMode ? Loc.T("Manual.DmcSessionStopped") : Loc.T("Manual.AllPowerOffReset"))
+            : new(false, Loc.F("Manual.PowerOffHadFailures", string.Join("; ", failures)));
     }
 
     private void ResetPowerTogglesOff()
@@ -456,9 +463,9 @@ public partial class UtsManualWindow : Window
         try
         {
             Ig1Toggle.IsChecked = false;
-            Ig1Toggle.Content = "OFF";
+            Ig1Toggle.Content = OnOff(false);
             VbatToggle.IsChecked = false;
-            VbatToggle.Content = "OFF";
+            VbatToggle.Content = OnOff(false);
             RelayAccCheck.IsChecked = false;
             RelayVbat2Check.IsChecked = false;
             RelayVbat3Check.IsChecked = false;
@@ -495,7 +502,7 @@ public partial class UtsManualWindow : Window
                     if (!res.Success)
                         return new(false, $"{res.Message}; {startFailure}");
                     _vm.LogManualWarning($"[Manual] DMC start rollback error prior to shutdown: {startFailure}");
-                    return new(true, $"{res.Message} (prior start error: {startFailure})");
+                    return new(true, Loc.F("Manual.PriorStartError", res.Message, startFailure));
                 }
                 return res;
             }
@@ -504,11 +511,11 @@ public partial class UtsManualWindow : Window
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
             if (_vm.HasDmcManualMode && (_dmcCleanupPending || _dmcRestoreCurrentAmps.HasValue || _dmcExplicitStop || _dmcPower?.IsVerifiedOff != true))
-                UpdateDmcPower(null, "Power-off cleanup timed out.");
+                UpdateDmcPower(null, Loc.T("Manual.CleanupTimedOutTip"));
             var startFailure = Interlocked.Exchange(ref _dmcPendingStartFailure, null);
             var msg = startFailure is null
-                ? "Power-off cleanup timed out. Check the bench output and click Stop to retry."
-                : $"Power-off cleanup timed out ({startFailure}). Check the bench output and click Stop to retry.";
+                ? Loc.T("Manual.CleanupTimedOut")
+                : Loc.F("Manual.CleanupTimedOutDetail", startFailure);
             return new(false, msg);
         }
         finally
@@ -540,8 +547,8 @@ public partial class UtsManualWindow : Window
         catch (Exception ex)
         {
             CurrentExecStateText.Text = cancellation.IsCancellationRequested
-                ? "Power operation rollback/cleanup failed: " + ex.Message
-                : "Power operation failed: " + ex.Message;
+                ? Loc.F("Manual.PowerRollbackFailed", ex.Message)
+                : Loc.F("Manual.PowerOpFailed", ex.Message);
             _vm.LogManualWarning($"[Manual] Power operation error: {ex.Message}");
         }
         finally
@@ -584,7 +591,7 @@ public partial class UtsManualWindow : Window
             if (prevIg1.HasValue)
             {
                 _updatingPowerUi = true;
-                try { Ig1Toggle.IsChecked = prevIg1.Value; Ig1Toggle.Content = prevIg1.Value ? "ON" : "OFF"; }
+                try { Ig1Toggle.IsChecked = prevIg1.Value; Ig1Toggle.Content = OnOff(prevIg1.Value); }
                 finally { _updatingPowerUi = false; }
             }
         }
@@ -592,7 +599,7 @@ public partial class UtsManualWindow : Window
         ManualOpResult pwrRes;
         if (vbatOn && !vbat1Res.Success)
         {
-            pwrRes = new(false, "VBAT1 relay not closed; skipped power output");
+            pwrRes = new(false, Loc.T("Manual.Vbat1RelaySkipped"));
         }
         else
         {
@@ -604,7 +611,7 @@ public partial class UtsManualWindow : Window
         if ((!vbat1Res.Success || !pwrRes.Success) && prevVbat.HasValue)
         {
             _updatingPowerUi = true;
-            try { VbatToggle.IsChecked = prevVbat.Value; VbatToggle.Content = prevVbat.Value ? "ON" : "OFF"; }
+            try { VbatToggle.IsChecked = prevVbat.Value; VbatToggle.Content = OnOff(prevVbat.Value); }
             finally { _updatingPowerUi = false; }
         }
 
@@ -689,7 +696,7 @@ public partial class UtsManualWindow : Window
                     }
                 }
                 else
-                    UpdateDmcPower(null, "No verified power mapping");
+                    UpdateDmcPower(null, Loc.T("Manual.NoPowerMapping"));
                 return;
             }
             var snap = await _vm.ManualMeasureTelemetryAsync(station);
@@ -713,7 +720,7 @@ public partial class UtsManualWindow : Window
                 OutputVoltBox.Text = "—";
                 OutputCurrBox.Text = "—";
                 if (!silent)
-                    CurrentExecStateText.Text = "Telemetry refresh failed: " + ex.Message;
+                    CurrentExecStateText.Text = Loc.F("Manual.TelemetryFailed", ex.Message);
             }
         }
         finally
@@ -747,14 +754,14 @@ public partial class UtsManualWindow : Window
             CurrentTargetText.Text = TargetLabel;
             var shutRes = await ShutdownManualPowerUiAsync(silent: true);
             CurrentExecStateText.Text = shutRes.Success
-                ? $"Selected {TargetLabel}; click Start to begin"
-                : $"Selected {TargetLabel}, but power-off reset failed: {shutRes.Message}";
+                ? Loc.F("Manual.SelectedClickStart", TargetLabel)
+                : Loc.F("Manual.SelectedResetFailed", TargetLabel, shutRes.Message);
             await RefreshDmcRelaysAsync();
             await RefreshTelemetryAsync(silent: false);
         }
         catch (Exception ex)
         {
-            CurrentExecStateText.Text = "Switch station failed: " + ex.Message;
+            CurrentExecStateText.Text = Loc.F("Manual.SwitchStationFailed", ex.Message);
         }
     }
 
@@ -768,10 +775,10 @@ public partial class UtsManualWindow : Window
                 await SetDmcToggleAsync(Ig1Toggle, "IGON_CDCU", on, ct);
                 return;
             }
-            Ig1Toggle.Content = on ? "ON" : "OFF";
+            Ig1Toggle.Content = OnOff(on);
             if (!_sessionStarted)
             {
-                CurrentExecStateText.Text = $"Preset IG1 = {(on ? "ON" : "OFF")} (takes effect after clicking Start)";
+                CurrentExecStateText.Text = Loc.F("Manual.PresetIg1", OnOff(on));
                 return;
             }
             try
@@ -785,7 +792,7 @@ public partial class UtsManualWindow : Window
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 SetToggleUi(Ig1Toggle, !on, updateContent: true);
-                CurrentExecStateText.Text = "IG1 failed: " + ex.Message;
+                CurrentExecStateText.Text = Loc.F("Manual.Ig1Failed", ex.Message);
             }
         });
 
@@ -799,10 +806,10 @@ public partial class UtsManualWindow : Window
                 await SetDmcToggleAsync(VbatToggle, "KL30", on, ct);
                 return;
             }
-            VbatToggle.Content = on ? "ON" : "OFF";
+            VbatToggle.Content = OnOff(on);
             if (!_sessionStarted)
             {
-                CurrentExecStateText.Text = $"Preset VBAT = {(on ? "ON" : "OFF")} (takes effect after clicking Start)";
+                CurrentExecStateText.Text = Loc.F("Manual.PresetVbat", OnOff(on));
                 return;
             }
             var volts = ParseTargetVoltage(13.8);
@@ -824,7 +831,7 @@ public partial class UtsManualWindow : Window
                     SetToggleUi(VbatToggle, false, updateContent: true);
                     CurrentExecStateText.Text = rollbackRes.Success
                         ? pwrRes.Message
-                        : $"{pwrRes.Message}; rollback VBAT1 failed: {rollbackRes.Message}";
+                        : Loc.F("Manual.RollbackVbat1Failed", pwrRes.Message, rollbackRes.Message);
                 }
                 else if (!on && (!relayRes.Success || !pwrRes.Success))
                 {
@@ -842,9 +849,11 @@ public partial class UtsManualWindow : Window
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 SetToggleUi(VbatToggle, !on, updateContent: true);
-                CurrentExecStateText.Text = "VBAT1 failed: " + ex.Message;
+                CurrentExecStateText.Text = Loc.F("Manual.Vbat1Failed", ex.Message);
             }
         });
+
+    private static string OnOff(bool on) => on ? Loc.T("Manual.ToggleOn") : Loc.T("Manual.ToggleOff");
 
     private void SetToggleUi(ToggleButton tb, bool isChecked, bool updateContent = false)
     {
@@ -852,7 +861,7 @@ public partial class UtsManualWindow : Window
         try
         {
             tb.IsChecked = isChecked;
-            if (updateContent) tb.Content = isChecked ? "ON" : "OFF";
+            if (updateContent) tb.Content = OnOff(isChecked);
         }
         finally
         {
@@ -873,18 +882,18 @@ public partial class UtsManualWindow : Window
         _dmcPower = status;
         if (status is null)
         {
-            DmcPowerStatusText.Text = "IT6726C • Unavailable";
+            DmcPowerStatusText.Text = Loc.T("Manual.It6726Unavailable");
             DmcPowerStatusText.ToolTip = error;
-            DmcPowerStatusText.Foreground = Brushes.DarkRed;
+            DmcPowerStatusText.Foreground = (Brush)FindResource("FailBrush");
             OutputVoltBox.Text = OutputCurrBox.Text = "—";
         }
         else
         {
-            DmcPowerStatusText.Text = status.OutputOn ? "IT6726C • Output ON"
-                : status.IsVerifiedOff ? "IT6726C • Output OFF" : "IT6726C • Voltage still present";
-            DmcPowerStatusText.ToolTip = "Measured output state. Manual power settings are in Config / System Settings.";
-            DmcPowerStatusText.Foreground = status.OutputOn ? Brushes.DarkGreen
-                : status.IsVerifiedOff ? Brushes.DarkSlateGray : Brushes.DarkRed;
+            DmcPowerStatusText.Text = status.OutputOn ? Loc.T("Manual.It6726OutputOn")
+                : status.IsVerifiedOff ? Loc.T("Manual.It6726OutputOff") : Loc.T("Manual.It6726VoltagePresent");
+            DmcPowerStatusText.ToolTip = Loc.T("Manual.It6726Tooltip");
+            DmcPowerStatusText.Foreground = status.OutputOn ? (Brush)FindResource("PassBrush")
+                : status.IsVerifiedOff ? (Brush)FindResource("MutedBrush") : (Brush)FindResource("WarnBrush");
             OutputVoltBox.Text = status.MeasuredVolts.ToString("0.00", CultureInfo.InvariantCulture);
             OutputCurrBox.Text = status.MeasuredAmps.ToString("0.00", CultureInfo.InvariantCulture);
         }
@@ -896,7 +905,7 @@ public partial class UtsManualWindow : Window
         }
         if (status is { IsVerifiedOff: false } && wasVerifiedOff != false && !_sessionStarted &&
             _powerCts is null && _shutdownRequests == 0 && !_closing)
-            CurrentExecStateText.Text = "Bench output is live. Click Stop to turn it OFF before starting.";
+            CurrentExecStateText.Text = Loc.T("Manual.BenchOutputLive");
         UpdateControlStates();
     }
 
@@ -934,7 +943,7 @@ public partial class UtsManualWindow : Window
         }
         catch (Exception ex)
         {
-            CurrentExecStateText.Text = $"DMC relay readback failed: {ex.Message}";
+            CurrentExecStateText.Text = Loc.F("Manual.DmcRelayReadbackFailed", ex.Message);
         }
     }
 
@@ -947,7 +956,7 @@ public partial class UtsManualWindow : Window
             _dmcRelayCleanupPending = true;
             var outputs = await _vm.OperateDmcManualAsync(CurrentStationIndex, signal, on, ct);
             UpdateDmcOutputs(outputs);
-            CurrentExecStateText.Text = DmcReadback(outputs);
+            CurrentExecStateText.Text = Loc.F("Manual.DmcReadback", outputs.Kl30 ? 1 : 0, outputs.Ignition ? 1 : 0);
         }
         catch
         {
@@ -1110,19 +1119,20 @@ public partial class UtsManualWindow : Window
                 if (stationIndex is int stIdx)
                     ScriptLabViewExecutor.SetStationSleepQuiet(stIdx, true);
                 _dmcRelayCleanupPending = true;
-                await CloseManualCanRouteAsync(stationIndex, ct);
-                var sleepOps = DmcManualConfig.IdleSafeIoStates
+                // Sleep-T：HornRlyCtrSw(ECALLKEY_IN) / Extern_TBox_Mute_IN(ResSingle) 置 ON（DUT 休眠必需），再断开 IGON_CDCU；
+                // 不复位其他 IO/CAN 继电器，也不动 PWM/LIN
+                var sleepOps = DmcManualConfig.SleepRequiredIoStates
                     .Where(op => _vm.HasDmcNamedRelay(stationIndex, op.Name))
                     .ToList();
                 if (sleepOps.Count > 0)
-                    await _vm.OperateDmcNamedRelaysAsync(stationIndex, sleepOps, ct);
-                Exception? pwmError = null;
-                try { await _vm.StopDmcManualPwmAndLinAsync(stationIndex, ct); }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                catch (Exception ex) { pwmError = ex; }
+                {
+                    var sleepIoOn = await _vm.OperateDmcNamedRelaysAsync(stationIndex, sleepOps, ct);
+                    result.Measurements.Add(Measurement.Text("Sleep HornRlyCtrSw/TBox_Mute", sleepIoOn ? "ON" : "OFF", "ON", sleepIoOn));
+                    if (!sleepIoOn)
+                        throw new IOException("HornRlyCtrSw / Extern_TBox_Mute_IN did not read back ON.");
+                }
                 var outputs = await _vm.OperateDmcManualAsync(stationIndex, "IGON_CDCU", false, ct);
                 UpdateDmcOutputs(outputs);
-                if (pwmError is not null) throw pwmError;
                 await Task.Delay(150, ct);
                 result.Measurements.Add(Measurement.Text(command, "IGON OFF", null, true));
                 result.Measurements.Add(Measurement.Text("Sleep KL30 readback", outputs.Kl30 ? "ON" : "OFF", null, null));
@@ -1243,7 +1253,7 @@ public partial class UtsManualWindow : Window
             var volts = ParseTargetVoltage(13.8);
             if (!_sessionStarted)
             {
-                CurrentExecStateText.Text = $"Preset voltage {volts:0.##} V (takes effect after clicking Start)";
+                CurrentExecStateText.Text = Loc.F("Manual.PresetVoltage", volts);
                 return;
             }
             if (VbatToggle.IsChecked == true)
@@ -1256,7 +1266,7 @@ public partial class UtsManualWindow : Window
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
-                    CurrentExecStateText.Text = "Set voltage failed: " + ex.Message;
+                    CurrentExecStateText.Text = Loc.F("Manual.SetVoltageFailed", ex.Message);
                 }
             }
         });
@@ -1273,8 +1283,8 @@ public partial class UtsManualWindow : Window
         var initialDir = Directory.Exists(_vm.TestSequenceDir) ? _vm.TestSequenceDir : AppContext.BaseDirectory;
         var dlg = new OpenFileDialog
         {
-            Title = "Select Test Sequence File (.xlsx)",
-            Filter = "Test Sequence (*.xlsx;*.xlsm;*.json)|*.xlsx;*.xlsm;*.json|All Files (*.*)|*.*",
+            Title = Loc.T("Manual.OpenSeqTitle"),
+            Filter = Loc.T("Manual.OpenSeqFilter"),
             InitialDirectory = initialDir
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -1288,7 +1298,7 @@ public partial class UtsManualWindow : Window
         var files = _vm.GetPresetSequenceFiles();
         if (files.Count == 0)
         {
-            menu.Items.Add(new MenuItem { Header = "No scripts found in scripts\\Test Sequence", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = Loc.T("Manual.NoScripts"), IsEnabled = false });
         }
         else
         {
@@ -1316,7 +1326,7 @@ public partial class UtsManualWindow : Window
         _vm.ManualScriptPath = path;
         SequenceFilePathBox.Text = path;
         FinalizeScriptListSelection();
-        CurrentExecStateText.Text = $"Selected pending script: {Path.GetFileName(path)} — click 🔄 Refresh to load";
+        CurrentExecStateText.Text = Loc.F("Manual.PendingScript", Path.GetFileName(path));
     }
 
     private void OnReloadSequenceClick(object sender, RoutedEventArgs e) => ReloadManualScript();
@@ -1333,19 +1343,19 @@ public partial class UtsManualWindow : Window
 
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
-            CurrentExecStateText.Text = "Script file not found; click 📂 to select a Test Sequence first";
+            CurrentExecStateText.Text = Loc.T("Manual.ScriptNotFound");
             return;
         }
 
         var (script, err) = _vm.LoadManualScriptStandalone(path);
         if (script is null)
         {
-            var reason = string.IsNullOrWhiteSpace(err) ? "See main window log" : err;
-            CurrentExecStateText.Text = $"Refresh failed: {Path.GetFileName(path)} — {reason}";
+            var reason = string.IsNullOrWhiteSpace(err) ? Loc.T("Manual.SeeMainLog") : err;
+            CurrentExecStateText.Text = Loc.F("Manual.RefreshFailed", Path.GetFileName(path), reason);
             return;
         }
         PopulateManualScript(script, path);
-        CurrentExecStateText.Text = $"Refreshed manual script ({_stepItems.Count} steps; does not affect auto test) — select station and click Start";
+        CurrentExecStateText.Text = Loc.F("Manual.Refreshed", _stepItems.Count);
     }
 
     private void OnLeftTabSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1371,7 +1381,7 @@ public partial class UtsManualWindow : Window
     {
         if (!_sessionStarted)
         {
-            CurrentExecStateText.Text = "Click Start first to begin manual session before sending";
+            CurrentExecStateText.Text = Loc.T("Manual.ClickStartBeforeSend");
             return;
         }
         if (!_isExecuting && StepListGrid.SelectedItems.Count > 0)
@@ -1408,7 +1418,7 @@ public partial class UtsManualWindow : Window
         if (_sessionStarted || _isExecuting) return;
         if (!_vm.HasDmcManualMode && _stepItems.Count == 0)
         {
-            CurrentExecStateText.Text = "Load and refresh a test script first";
+            CurrentExecStateText.Text = Loc.T("Manual.LoadScriptFirst");
             return;
         }
 
@@ -1421,7 +1431,7 @@ public partial class UtsManualWindow : Window
         var stationIndex = CurrentStationIndex;
         SyncTargetStationSelection();
         CurrentTargetText.Text = TargetLabel;
-        CurrentExecStateText.Text = $"Starting {TargetLabel} manual debug...";
+        CurrentExecStateText.Text = Loc.F("Manual.Starting", TargetLabel);
 
         if (_vm.HasDmcManualMode)
         {
@@ -1432,7 +1442,7 @@ public partial class UtsManualWindow : Window
                 UpdateDmcPower(readback);
                 if (!readback.IsVerifiedOff)
                 {
-                    CurrentExecStateText.Text = "Bench output is live. Click Stop to turn it OFF before starting.";
+                    CurrentExecStateText.Text = Loc.T("Manual.BenchOutputLive");
                     return;
                 }
                 var (volts, limit) = _vm.GetDmcManualPowerSettings(stationIndex);
@@ -1444,7 +1454,7 @@ public partial class UtsManualWindow : Window
                 UpdateDmcPower(power);
                 ct.ThrowIfCancellationRequested();
                 _sessionStarted = true;
-                CurrentExecStateText.Text = $"Started ({TargetLabel}). IT6726C output ON.";
+                CurrentExecStateText.Text = Loc.F("Manual.StartedIt6726", TargetLabel);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
@@ -1453,8 +1463,8 @@ public partial class UtsManualWindow : Window
                 var cleanup = _dmcCleanupPending ? await ResetManualPowerUiAsync(stationIndex, silent: true) : new ManualOpResult(true, "");
                 await RefreshTelemetryAsync(silent: true);
                 CurrentExecStateText.Text = cleanup.Success
-                    ? $"Start failed: {ex.Message}"
-                    : $"Start failed: {ex.Message}; {cleanup.Message}";
+                    ? Loc.F("Manual.StartFailed", ex.Message)
+                    : Loc.F("Manual.StartFailedCleanup", ex.Message, cleanup.Message);
                 _vm.LogManualWarning($"[Manual] DMC start failed: {ex.Message}");
             }
             catch (Exception ex)
@@ -1469,19 +1479,25 @@ public partial class UtsManualWindow : Window
                     if (isRollbackFailure)
                     {
                         _dmcPendingStartFailure = ex.Message;
-                        CurrentExecStateText.Text = $"Start canceled; rollback failed: {ex.Message}";
+                        CurrentExecStateText.Text = Loc.F("Manual.StartCanceledRollback", ex.Message);
                     }
                 }
                 else if (_dmcCleanupPending)
                 {
                     using var cleanupTimeout = new CancellationTokenSource(DmcManualConfig.DefaultPowerRecoveryTimeout);
                     var cleanup = await ResetManualPowerUiAsync(stationIndex, silent: true, cleanupTimeout.Token);
-                    var msg = isRollbackFailure
+                    var logMsg = isRollbackFailure
                         ? (cleanup.Success ? $"Start canceled; rollback failed: {ex.Message}" : $"Start canceled; rollback failed: {ex.Message}; {cleanup.Message}")
                         : (cleanup.Success ? "Start canceled (safely reset)" : $"Start canceled; {cleanup.Message}");
-                    CurrentExecStateText.Text = msg;
+                    CurrentExecStateText.Text = isRollbackFailure
+                        ? (cleanup.Success
+                            ? Loc.F("Manual.StartCanceledRollback", ex.Message)
+                            : Loc.F("Manual.StartCanceledRollbackCleanup", ex.Message, cleanup.Message))
+                        : (cleanup.Success
+                            ? Loc.T("Manual.StartCanceledReset")
+                            : Loc.F("Manual.StartCanceledCleanup", cleanup.Message));
                     if (!cleanup.Success || isRollbackFailure)
-                        _vm.LogManualWarning($"[Manual] {msg}");
+                        _vm.LogManualWarning($"[Manual] {logMsg}");
                 }
             }
             return;
@@ -1495,8 +1511,8 @@ public partial class UtsManualWindow : Window
             {
                 var shutRes = await ResetManualPowerUiAsync(stationIndex, silent: true);
                 CurrentExecStateText.Text = shutRes.Success
-                    ? $"Start failed (safely reset): {pwrMsg}"
-                    : $"Start failed: {pwrMsg}; {shutRes.Message}";
+                    ? Loc.F("Manual.StartFailedReset", pwrMsg)
+                    : Loc.F("Manual.StartFailedCleanup", pwrMsg, shutRes.Message);
                 return;
             }
 
@@ -1510,8 +1526,8 @@ public partial class UtsManualWindow : Window
                 {
                     var shutRes = await ResetManualPowerUiAsync(stationIndex, silent: true);
                     CurrentExecStateText.Text = shutRes.Success
-                        ? $"Start failed (safely reset): {agentRes.Message}"
-                        : $"Start failed: {agentRes.Message}; {shutRes.Message}";
+                        ? Loc.F("Manual.StartFailedReset", agentRes.Message)
+                        : Loc.F("Manual.StartFailedCleanup", agentRes.Message, shutRes.Message);
                     return;
                 }
             }
@@ -1522,16 +1538,16 @@ public partial class UtsManualWindow : Window
             ct.ThrowIfCancellationRequested();
             _sessionStarted = true;
             CurrentExecStateText.Text = anyOn
-                ? $"Power enabled per preset and started ({TargetLabel} · {pwrMsg}) — select step(s) and click Send >>"
-                : $"Started ({TargetLabel} · IG1/VBAT currently OFF) — select step(s) and click Send >>";
+                ? Loc.F("Manual.StartedWithPower", TargetLabel, pwrMsg)
+                : Loc.F("Manual.StartedPowerOff", TargetLabel);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             _sessionStarted = false;
             var shutRes = await ResetManualPowerUiAsync(stationIndex, silent: true);
             CurrentExecStateText.Text = shutRes.Success
-                ? $"Start failed (safely reset): {ex.Message}"
-                : $"Start failed: {ex.Message}; {shutRes.Message}";
+                ? Loc.F("Manual.StartFailedReset", ex.Message)
+                : Loc.F("Manual.StartFailedCleanup", ex.Message, shutRes.Message);
         }
     }
 
@@ -1552,7 +1568,7 @@ public partial class UtsManualWindow : Window
     {
         if (!_sessionStarted)
         {
-            CurrentExecStateText.Text = "Click Start first before clicking Send >>";
+            CurrentExecStateText.Text = Loc.T("Manual.ClickStartBeforeSendBtn");
             return;
         }
         if (_isExecuting) return;
@@ -1560,7 +1576,7 @@ public partial class UtsManualWindow : Window
         var targets = GetSendTargets();
         if (targets.Count == 0)
         {
-            CurrentExecStateText.Text = "Select test items to send (Ctrl/Shift multi-select)";
+            CurrentExecStateText.Text = Loc.T("Manual.SelectItems");
             return;
         }
 
@@ -1575,7 +1591,7 @@ public partial class UtsManualWindow : Window
         {
             if (targets[0].Definition.IsFigKeyStep)
             {
-                CurrentExecStateText.Text = $"Running FigKey sequence [{TargetLabel}], {targets.Count} step(s) selected...";
+                CurrentExecStateText.Text = Loc.F("Manual.RunningFigKey", TargetLabel, targets.Count);
                 var byId = targets
                     .GroupBy(target => target.Id, StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
@@ -1599,33 +1615,16 @@ public partial class UtsManualWindow : Window
                     if (byId.ContainsKey(result.ItemId) && !recorded.Contains(result.ItemId)) Record(result);
                 var issue = completed.FirstOrDefault(result => result.Status is TestStatus.Error or TestStatus.Fail or TestStatus.Aborted);
                 CurrentExecStateText.Text = ct.IsCancellationRequested
-                    ? "Test interrupted by Pause (power kept ON)"
-                    : issue is null ? $"FigKey sequence finished [{TargetLabel}]" : $"{issue.Name} · {issue.Status} · {issue.Message}";
+                    ? Loc.T("Manual.PausedPowerOn")
+                    : issue is null ? Loc.F("Manual.FigKeyFinished", TargetLabel) : $"{issue.Name} · {issue.Status} · {issue.Message}";
                 await RefreshTelemetryAsync(silent: true);
                 return;
             }
-            string? activeIoGroup = null;
-            async Task CloseManualIoGroupAsync(CancellationToken cleanupCt)
-            {
-                if (activeIoGroup is null) return;
-                activeIoGroup = null;
-                if (!_vm.HasDmcManualMode || !_vm.HasDmcManualMapping(CurrentStationIndex)) return;
-                var ops = DmcManualConfig.IdleSafeIoStates
-                    .Where(op => _vm.HasDmcNamedRelay(CurrentStationIndex, op.Name))
-                    .ToList();
-                if (ops.Count > 0)
-                    await _vm.OperateDmcNamedRelaysAsync(CurrentStationIndex, ops, cleanupCt);
-            }
-            try
-            {
+            // 继电器状态完全按脚本走：分组结束不再自动复位 IO 继电器（测试结束的断电清理仍保留）
             for (var i = 0; i < targets.Count; i++)
             {
                 if (ct.IsCancellationRequested) break;
                 var item = targets[i];
-                if (activeIoGroup is not null && !string.Equals(activeIoGroup, item.Function, StringComparison.OrdinalIgnoreCase))
-                    await CloseManualIoGroupAsync(ct);
-                if (DmcManualConfig.IsIoRelayTestGroup(item.Function))
-                    activeIoGroup = item.Function;
                 if (CurrentStationIndex is int sleepStIdx &&
                     (item.Function.Equals("Sleep", StringComparison.OrdinalIgnoreCase) ||
                      item.Function.Equals("CurrentQ", StringComparison.OrdinalIgnoreCase)))
@@ -1639,8 +1638,8 @@ public partial class UtsManualWindow : Window
                 PopulateDebugEditor(item);
                 item.StateText = "RUNNING";
                 CurrentExecStateText.Text = targets.Count == 1
-                    ? $"Sending [{TargetLabel}]: {item.Id}"
-                    : $"Batch send [{i + 1}/{targets.Count}]: {item.Id}";
+                    ? Loc.F("Manual.Sending", TargetLabel, item.Id)
+                    : Loc.F("Manual.BatchSend", i + 1, targets.Count, item.Id);
 
                 _cycleCounter++;
                 var res = await ExecuteManualStepAsync(item.Definition, ct);
@@ -1654,7 +1653,7 @@ public partial class UtsManualWindow : Window
                 }
                 if (ct.IsCancellationRequested)
                 {
-                    CurrentExecStateText.Text = "Test interrupted by Pause (power kept ON)";
+                    CurrentExecStateText.Text = Loc.T("Manual.PausedPowerOn");
                     break;
                 }
 
@@ -1662,30 +1661,21 @@ public partial class UtsManualWindow : Window
                 if (!hasMore)
                 {
                     CurrentExecStateText.Text = targets.Count == 1
-                        ? $"Sent: {item.Id} -> {res.Status}"
-                        : $"Batch send done ({targets.Count} steps)";
+                        ? Loc.F("Manual.Sent", item.Id, res.Status)
+                        : Loc.F("Manual.BatchDone", targets.Count);
                     break;
                 }
 
                 await Task.Delay(120, ct);
             }
-            }
-            finally
-            {
-                if (targets.Count > 1 && activeIoGroup is not null)
-                {
-                    try { await CloseManualIoGroupAsync(CancellationToken.None); }
-                    catch { /* 收尾关闭 IO 继电器异常不掩盖主流程 */ }
-                }
-            }
         }
         catch (OperationCanceledException)
         {
-            CurrentExecStateText.Text = "Test interrupted by Pause (power kept ON)";
+            CurrentExecStateText.Text = Loc.T("Manual.PausedPowerOn");
         }
         catch (Exception ex)
         {
-            CurrentExecStateText.Text = "Send failed: " + ex.Message;
+            CurrentExecStateText.Text = Loc.F("Manual.SendFailed", ex.Message);
         }
         finally
         {
@@ -1704,7 +1694,7 @@ public partial class UtsManualWindow : Window
     private void OnPauseResumeClick(object sender, RoutedEventArgs e)
     {
         if (!_sessionStarted || !_isExecuting) return;
-        CurrentExecStateText.Text = "Interrupting active test...";
+        CurrentExecStateText.Text = Loc.T("Manual.Interrupting");
         CancelActiveExecution();
     }
 
@@ -1714,17 +1704,17 @@ public partial class UtsManualWindow : Window
         if (_vm.HasDmcManualMode && _vm.HasDmcManualMapping(CurrentStationIndex))
             RequestDmcStop();
         _sessionStarted = false;
-        CurrentExecStateText.Text = "Stopping and verifying power output OFF...";
+        CurrentExecStateText.Text = Loc.T("Manual.Stopping");
         try
         {
             var shutRes = await ShutdownManualPowerUiAsync(silent: false);
             CurrentExecStateText.Text = shutRes.Success
-                ? (_vm.HasDmcManualMode ? shutRes.Message : "Stopped and power turned OFF — ready to switch station or script")
-                : $"Stopped, but {shutRes.Message}";
+                ? (_vm.HasDmcManualMode ? shutRes.Message : Loc.T("Manual.StoppedReady"))
+                : Loc.F("Manual.StoppedBut", shutRes.Message);
         }
         catch (Exception ex)
         {
-            CurrentExecStateText.Text = "Stop cleanup error: " + ex.Message;
+            CurrentExecStateText.Text = Loc.F("Manual.StopCleanupError", ex.Message);
         }
         finally
         {
@@ -1748,7 +1738,7 @@ public partial class UtsManualWindow : Window
     {
         if (!_sessionStarted)
         {
-            CurrentExecStateText.Text = "Click Start first before clicking Debug Send >>";
+            CurrentExecStateText.Text = Loc.T("Manual.ClickStartBeforeDebug");
             return;
         }
         if (_isExecuting) return;
@@ -1762,9 +1752,9 @@ public partial class UtsManualWindow : Window
         _isExecuting = true;
         UpdateControlStates();
         SyncTargetStationSelection();
-        CurrentFunctionText.Text = string.IsNullOrWhiteSpace(type) ? "Debug" : type;
+        CurrentFunctionText.Text = string.IsNullOrWhiteSpace(type) ? Loc.T("Common.Debug") : type;
         CurrentStepText.Text = stepNo;
-        CurrentExecStateText.Text = $"Debug Send [{TargetLabel}]: {cmd}";
+        CurrentExecStateText.Text = Loc.F("Manual.DebugSendStatus", TargetLabel, cmd);
 
         try
         {
@@ -1781,7 +1771,7 @@ public partial class UtsManualWindow : Window
                 edited.Params["message"] = cmd;
                 var result = await ExecuteManualStepAsync(edited, cancellation.Token);
                 RecordStepResult(edited, result, ++_cycleCounter);
-                CurrentExecStateText.Text = $"Debug {edited.Id} -> {result.Status}";
+                CurrentExecStateText.Text = Loc.F("Manual.DebugResult", edited.Id, result.Status);
             }
             else if (!string.IsNullOrWhiteSpace(cmd) &&
                 (CanMessage.LooksLike(cmd) || type.Contains("UDS", StringComparison.OrdinalIgnoreCase) || type.Contains("CAN", StringComparison.OrdinalIgnoreCase)))
@@ -1799,29 +1789,29 @@ public partial class UtsManualWindow : Window
                     Data = outcome.Ok ? "OK" : outcome.DisplaySummary.Split('\n')[0].Trim(),
                     Result = outcome.Ok ? "Pass" : "Fail"
                 }]);
-                CurrentExecStateText.Text = outcome.Ok ? "Debug command PASS" : "Debug command FAIL";
+                CurrentExecStateText.Text = outcome.Ok ? Loc.T("Manual.DebugPass") : Loc.T("Manual.DebugFail");
             }
             else if (StepListGrid.SelectedItem is ManualStepQueueItem sel)
             {
                 _cycleCounter++;
                 var res = await ExecuteManualStepAsync(sel.Definition, cancellation.Token);
                 RecordStepResult(sel.Definition, res, _cycleCounter);
-                CurrentExecStateText.Text = $"Debug {sel.Id} -> {res.Status}";
+                CurrentExecStateText.Text = Loc.F("Manual.DebugResult", sel.Id, res.Status);
             }
             else
             {
-                CurrentExecStateText.Text = "Enter a UDS/CAN command or select a step in the Step table";
+                CurrentExecStateText.Text = Loc.T("Manual.EnterCommand");
             }
 
             await RefreshTelemetryAsync(silent: true);
         }
         catch (OperationCanceledException)
         {
-            CurrentExecStateText.Text = "Debug send interrupted by Pause (power kept ON)";
+            CurrentExecStateText.Text = Loc.T("Manual.DebugPaused");
         }
         catch (Exception ex)
         {
-            CurrentExecStateText.Text = "Debug send failed: " + ex.Message;
+            CurrentExecStateText.Text = Loc.F("Manual.DebugSendFailed", ex.Message);
         }
         finally
         {
@@ -1853,13 +1843,13 @@ public partial class UtsManualWindow : Window
             response = status.SetpointVolts.ToString("0.00", CultureInfo.InvariantCulture);
             data = status.MeasuredVolts.ToString("0.00", CultureInfo.InvariantCulture);
             result = "Pass";
-            CurrentExecStateText.Text = FormattableString.Invariant($"Power: setpoint {status.SetpointVolts:0.00} V, measured {status.MeasuredVolts:0.00} V.");
+            CurrentExecStateText.Text = Loc.F("Manual.PowerSetpoint", status.SetpointVolts, status.MeasuredVolts);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             data = ex.Message;
             result = "Error";
-            CurrentExecStateText.Text = $"Power Debug failed: {ex.Message}";
+            CurrentExecStateText.Text = Loc.F("Manual.PowerDebugFailed", ex.Message);
         }
 
         AppendDisplayRows([new ManualDisplayRow
@@ -1879,7 +1869,7 @@ public partial class UtsManualWindow : Window
     {
         _displayRows.Clear();
         _cycleCounter = 0;
-        CurrentExecStateText.Text = "Results table cleared";
+        CurrentExecStateText.Text = Loc.T("Manual.ResultsCleared");
     }
 
     private void OnSaveDisplayCsv(object sender, RoutedEventArgs e)
@@ -1888,12 +1878,12 @@ public partial class UtsManualWindow : Window
         {
             var path = ManualDebugHelper.SaveDisplayCsv(this, _displayRows);
             if (path is not null)
-                CurrentExecStateText.Text = $"Saved CSV: {Path.GetFileName(path)}";
+                CurrentExecStateText.Text = Loc.F("Manual.SavedCsv", Path.GetFileName(path));
         }
         catch (Exception ex)
         {
-            CurrentExecStateText.Text = "Save CSV failed: " + ex.Message;
-            MessageBox.Show(this, "Failed to save CSV:\n" + ex.Message, "Manual Test", MessageBoxButton.OK, MessageBoxImage.Error);
+            CurrentExecStateText.Text = Loc.F("Manual.SaveCsvFailed", ex.Message);
+            MessageBox.Show(this, Loc.F("Manual.SaveCsvDialog", ex.Message), Loc.T("Manual.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1911,13 +1901,13 @@ public partial class UtsManualWindow : Window
             SetToggleUi(RelayAccCheck, true);
             if (!_sessionStarted)
             {
-                CurrentExecStateText.Text = "Preset Power N (13.8V) (takes effect after clicking Start)";
+                CurrentExecStateText.Text = Loc.T("Manual.PresetPowerN");
                 return;
             }
             try
             {
                 var (ok, _, pwrMsg) = await ApplyConfiguredPowerAsync(CurrentStationIndex, ct, prevAcc, prevIg1, prevVbat);
-                CurrentExecStateText.Text = ok ? pwrMsg : "Power N failed: " + pwrMsg;
+                CurrentExecStateText.Text = ok ? pwrMsg : Loc.F("Manual.PowerNFailed", pwrMsg);
                 await RefreshTelemetryAsync(silent: false);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -1925,7 +1915,7 @@ public partial class UtsManualWindow : Window
                 SetToggleUi(Ig1Toggle, prevIg1, updateContent: true);
                 SetToggleUi(VbatToggle, prevVbat, updateContent: true);
                 SetToggleUi(RelayAccCheck, prevAcc);
-                CurrentExecStateText.Text = "Power N error: " + ex.Message;
+                CurrentExecStateText.Text = Loc.F("Manual.PowerNError", ex.Message);
             }
         });
 
@@ -1941,13 +1931,13 @@ public partial class UtsManualWindow : Window
             SetToggleUi(RelayAccCheck, false);
             if (!_sessionStarted)
             {
-                CurrentExecStateText.Text = "Preset Power Q (12.0V) (takes effect after clicking Start)";
+                CurrentExecStateText.Text = Loc.T("Manual.PresetPowerQ");
                 return;
             }
             try
             {
                 var (ok, _, pwrMsg) = await ApplyConfiguredPowerAsync(CurrentStationIndex, ct, prevAcc, prevIg1, prevVbat);
-                CurrentExecStateText.Text = ok ? pwrMsg : "Power Q failed: " + pwrMsg;
+                CurrentExecStateText.Text = ok ? pwrMsg : Loc.F("Manual.PowerQFailed", pwrMsg);
                 await RefreshTelemetryAsync(silent: false);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -1955,7 +1945,7 @@ public partial class UtsManualWindow : Window
                 SetToggleUi(Ig1Toggle, prevIg1, updateContent: true);
                 SetToggleUi(VbatToggle, prevVbat, updateContent: true);
                 SetToggleUi(RelayAccCheck, prevAcc);
-                CurrentExecStateText.Text = "Power Q error: " + ex.Message;
+                CurrentExecStateText.Text = Loc.F("Manual.PowerQError", ex.Message);
             }
         });
 
@@ -1973,7 +1963,7 @@ public partial class UtsManualWindow : Window
         }
         catch (Exception ex)
         {
-            CurrentExecStateText.Text = "All power off error: " + ex.Message;
+            CurrentExecStateText.Text = Loc.F("Manual.AllPowerOffError", ex.Message);
         }
     }
 
@@ -1989,7 +1979,7 @@ public partial class UtsManualWindow : Window
                 if (!ecuRes.Success)
                 {
                     SetToggleUi(TesterPresentToggle, false);
-                    TesterPresentToggle.Content = "3E 80: OFF";
+                    TesterPresentToggle.Content = Loc.T("Manual.TesterPresentOff");
                     CurrentExecStateText.Text = ecuRes.Message;
                     return;
                 }
@@ -2002,14 +1992,14 @@ public partial class UtsManualWindow : Window
             }
             CurrentExecStateText.Text = await _vm.ManualSetTesterPresentAsync(true, idx);
             SetToggleUi(TesterPresentToggle, _subscribedHub?.EcuConnected == true);
-            TesterPresentToggle.Content = TesterPresentToggle.IsChecked == true ? "3E 80: ON" : "3E 80: OFF";
+            TesterPresentToggle.Content = TesterPresentToggle.IsChecked == true ? Loc.T("Manual.TesterPresentOn") : Loc.T("Manual.TesterPresentOff");
             await RefreshTelemetryAsync(silent: true);
         }
         catch (Exception ex)
         {
             SetToggleUi(TesterPresentToggle, false);
-            TesterPresentToggle.Content = "3E 80: OFF";
-            CurrentExecStateText.Text = "Wake keep-alive failed: " + ex.Message;
+            TesterPresentToggle.Content = Loc.T("Manual.TesterPresentOff");
+            CurrentExecStateText.Text = Loc.F("Manual.WakeFailed", ex.Message);
         }
     }
 
@@ -2023,11 +2013,11 @@ public partial class UtsManualWindow : Window
             {
                 if (string.Equals(tag, "ACC", StringComparison.OrdinalIgnoreCase))
                 {
-                    CurrentExecStateText.Text = $"Preset ACC = {(wantOn ? "ON" : "OFF")} (takes effect after clicking Start)";
+                    CurrentExecStateText.Text = Loc.F("Manual.PresetAcc", OnOff(wantOn));
                     return;
                 }
                 SetToggleUi(tb, !wantOn);
-                CurrentExecStateText.Text = "Click Start first before toggling relays";
+                CurrentExecStateText.Text = Loc.T("Manual.ClickStartBeforeRelay");
                 return;
             }
             try
@@ -2040,7 +2030,7 @@ public partial class UtsManualWindow : Window
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 SetToggleUi(tb, !wantOn);
-                CurrentExecStateText.Text = $"Relay [{tag}] error: " + ex.Message;
+                CurrentExecStateText.Text = Loc.F("Manual.RelayError", tag, ex.Message);
             }
         });
 
@@ -2081,7 +2071,7 @@ public partial class UtsManualWindow : Window
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                CurrentExecStateText.Text = "Failed to open all relays: " + ex.Message;
+                CurrentExecStateText.Text = Loc.F("Manual.AllRelaysFailed", ex.Message);
             }
         });
 
@@ -2110,7 +2100,7 @@ public partial class UtsManualWindow : Window
         }
         catch (Exception ex)
         {
-            CurrentExecStateText.Text = "Direct send failed: " + ex.Message;
+            CurrentExecStateText.Text = Loc.F("Manual.DirectSendFailed", ex.Message);
         }
     }
 
@@ -2121,14 +2111,14 @@ public partial class UtsManualWindow : Window
             var msg = await _vm.ManualSetTesterPresentAsync(TesterPresentToggle.IsChecked == true, CurrentStationIndex);
             if (_subscribedHub is not { EcuConnected: true })
                 SetToggleUi(TesterPresentToggle, false);
-            TesterPresentToggle.Content = TesterPresentToggle.IsChecked == true ? "3E 80: ON" : "3E 80: OFF";
+            TesterPresentToggle.Content = TesterPresentToggle.IsChecked == true ? Loc.T("Manual.TesterPresentOn") : Loc.T("Manual.TesterPresentOff");
             CurrentExecStateText.Text = msg;
         }
         catch (Exception ex)
         {
             SetToggleUi(TesterPresentToggle, false);
-            TesterPresentToggle.Content = "3E 80: OFF";
-            CurrentExecStateText.Text = "TesterPresent failed: " + ex.Message;
+            TesterPresentToggle.Content = Loc.T("Manual.TesterPresentOff");
+            CurrentExecStateText.Text = Loc.F("Manual.TesterPresentFailed", ex.Message);
         }
     }
 
@@ -2142,11 +2132,11 @@ public partial class UtsManualWindow : Window
         try
         {
             var closed = await _vm.DebugCloseCanAsync(CurrentStationIndex);
-            CurrentExecStateText.Text = $"Closed {closed} CAN channel(s)";
+            CurrentExecStateText.Text = Loc.F("Manual.ClosedCan", closed);
         }
         catch (Exception ex)
         {
-            CurrentExecStateText.Text = "Close CAN failed: " + ex.Message;
+            CurrentExecStateText.Text = Loc.F("Manual.CloseCanFailed", ex.Message);
         }
         finally
         {
@@ -2176,7 +2166,7 @@ public partial class UtsManualWindow : Window
             PopulateDebugEditor(_stepItems[1]);
             UpdateSelectionSummary();
         }
-        CurrentExecStateText.Text = $"Started ({TargetLabel}) — ready for single/multi-step send";
+        CurrentExecStateText.Text = Loc.F("Manual.StartedReady", TargetLabel);
         return Task.CompletedTask;
     }
 }

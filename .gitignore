@@ -30,3 +30,6 @@ results.db-*
 # Preserve shipped sample scripts, reports, and vendor binaries
 !samples/**
 !third_party/**
+
+# Installer output
+dist/

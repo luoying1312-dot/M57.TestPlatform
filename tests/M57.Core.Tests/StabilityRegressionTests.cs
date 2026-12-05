@@ -347,4 +347,104 @@ public sealed class StabilityRegressionTests : IAsyncLifetime
             await Task.Delay(10);
         Assert.True(condition());
     }
+
+    [Fact]
+    public void AdminPasswordStore_initializes_verifies_changes_and_stores_salted_hash()
+    {
+        var store = new AdminPasswordStore(Path.Combine(_tempDir, "auth"), restrictAcl: false);
+        Assert.Equal(AdminCredentialState.NotConfigured, store.GetState());
+        Assert.False(store.HasPassword());
+        Assert.Equal(AdminAuthResult.NotConfigured, store.Verify("123456"));
+
+        Assert.Equal(AdminAuthResult.InvalidFormat, store.SetInitialPassword("12345"));
+        Assert.Equal(AdminAuthResult.InvalidFormat, store.SetInitialPassword("    "));
+
+        Assert.Equal(AdminAuthResult.Success, store.SetInitialPassword("Init#2026"));
+        Assert.Equal(AdminCredentialState.Configured, store.GetState());
+        Assert.True(store.HasPassword());
+        Assert.Equal(AdminAuthResult.Success, store.Verify("Init#2026"));
+        Assert.Equal(AdminAuthResult.WrongPassword, store.Verify("wrong"));
+
+        // 已设置后禁止再次通过初始设置覆盖
+        Assert.Equal(AdminAuthResult.AlreadyConfigured, store.SetInitialPassword("Other#2026"));
+        Assert.Equal(AdminAuthResult.Success, store.Verify("Init#2026"));
+
+        // 磁盘文件不得包含明文密码
+        var raw = File.ReadAllText(store.FilePath);
+        Assert.DoesNotContain("Init#2026", raw, StringComparison.Ordinal);
+        Assert.Contains("PBKDF2-SHA256", raw, StringComparison.Ordinal);
+
+        // 修改密码：旧密码错拒绝，旧密码对生效且旧密码失效
+        Assert.Equal(AdminAuthResult.WrongPassword, store.ChangePassword("wrong", "New#2026"));
+        Assert.Equal(AdminAuthResult.Success, store.ChangePassword("Init#2026", "New#2026"));
+        Assert.Equal(AdminAuthResult.WrongPassword, store.Verify("Init#2026"));
+        Assert.Equal(AdminAuthResult.Success, store.Verify("New#2026"));
+    }
+
+    [Fact]
+    public void AdminPasswordStore_corrupt_file_is_not_replaced_by_initial_password()
+    {
+        var store = new AdminPasswordStore(Path.Combine(_tempDir, "corrupt"), restrictAcl: false);
+        Directory.CreateDirectory(Path.GetDirectoryName(store.FilePath)!);
+        File.WriteAllText(store.FilePath, "{ not json");
+        Assert.Equal(AdminCredentialState.Corrupt, store.GetState());
+        Assert.False(store.HasPassword());
+        Assert.Equal(AdminAuthResult.CredentialCorrupt, store.Verify("Whatever#1"));
+
+        var before = File.ReadAllBytes(store.FilePath);
+        Assert.Equal(AdminAuthResult.CredentialCorrupt, store.SetInitialPassword("New#2026"));
+        Assert.Equal(before, File.ReadAllBytes(store.FilePath));
+
+        const string illegal = """{"Version":1,"Algorithm":"PBKDF2-SHA256","Iterations":1000,"Salt":"not-base64","Hash":"also-bad"}""";
+        File.WriteAllText(store.FilePath, illegal);
+        Assert.Equal(AdminCredentialState.Corrupt, store.GetState());
+        Assert.Equal(AdminAuthResult.CredentialCorrupt, store.SetInitialPassword("New#2026"));
+        Assert.Equal(illegal, File.ReadAllText(store.FilePath));
+    }
+
+    [Fact]
+    public void AdminPasswordStore_locks_out_after_five_failures_until_clock_advances()
+    {
+        var now = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var store = new AdminPasswordStore(Path.Combine(_tempDir, "lock"), restrictAcl: false, () => now);
+        Assert.Equal(AdminAuthResult.Success, store.SetInitialPassword("Secret#1"));
+
+        Assert.Equal(AdminAuthResult.WrongPassword, store.Verify("wrong"));
+        Assert.Equal(AdminAuthResult.Success, store.Verify("Secret#1"));
+
+        for (var attempt = 0; attempt < 4; attempt++)
+            Assert.Equal(AdminAuthResult.WrongPassword, store.Verify("wrong"));
+        Assert.False(store.IsLockedOut(out _));
+        Assert.Equal(AdminAuthResult.LockedOut, store.Verify("wrong"));
+        Assert.True(store.IsLockedOut(out var remaining));
+        Assert.InRange(remaining, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30));
+        Assert.Equal(AdminAuthResult.LockedOut, store.Verify("Secret#1"));
+
+        now = now.AddSeconds(31);
+        Assert.False(store.IsLockedOut(out _));
+        Assert.Equal(AdminAuthResult.Success, store.Verify("Secret#1"));
+    }
+
+    [Fact]
+    public void AdminSession_requires_elevation_to_initialize_and_tracks_authentication()
+    {
+        var store = new AdminPasswordStore(Path.Combine(_tempDir, "session"), restrictAcl: false);
+        var blocked = new AdminSession(store, () => false);
+        Assert.Equal(AdminAuthResult.ElevationRequired, blocked.InitializeAndLogin("Secret#1"));
+        Assert.False(blocked.IsAuthenticated);
+        Assert.Equal(AdminCredentialState.NotConfigured, store.GetState());
+
+        var session = new AdminSession(store, () => true);
+        var changes = 0;
+        session.Changed += (_, _) => changes++;
+        Assert.Equal(AdminAuthResult.Success, session.InitializeAndLogin("Secret#1"));
+        Assert.True(session.IsAuthenticated);
+        session.Logout();
+        Assert.False(session.IsAuthenticated);
+        Assert.Equal(AdminAuthResult.Success, session.Login("Secret#1"));
+        Assert.True(session.IsAuthenticated);
+        session.Logout();
+        Assert.False(session.IsAuthenticated);
+        Assert.Equal(4, changes);
+    }
 }

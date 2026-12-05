@@ -1,8 +1,8 @@
 namespace M57.Core.Engine;
 
 /// <summary>
-/// 调试命令授权。生产环境没有可信管理员凭据时必须拒绝。
-/// 操作员名称、<c>CurrentUserRole</c>、<c>AccessLevel</c> 都是可编辑标签，不能实现此接口。
+/// 调试命令授权。生产环境由 <see cref="M57.Core.Data.AdminSession"/> 的密码校验结果决定是否放行。
+/// 操作员名称、<c>CurrentUserRole</c>、<c>AccessLevel</c> 仍只是可编辑标签，不能实现此接口。
 /// 自动运行、仿真和调试会话结束后的设备清理不查询此接口。
 /// </summary>
 public interface IDebugAuthorization
@@ -12,15 +12,15 @@ public interface IDebugAuthorization
 }
 
 /// <summary>
-/// 安装内没有可验证的管理员身份。调试窗口和调试命令默认拒绝。
-/// 这不引入账号、默认口令或伪造管理员。
+/// 没有经过 AdminSession 密码校验的管理员身份。调试窗口和调试命令默认拒绝。
+/// CurrentUserRole 只是标签，不构成凭据，也不引入默认口令。
 /// </summary>
 public sealed class NoTrustedAdministratorAuthorization : IDebugAuthorization
 {
     public static NoTrustedAdministratorAuthorization Instance { get; } = new();
 
     public const string Reason =
-        "Debug commands require a trusted administrator credential. This installation has none. " +
+        "Debug commands require a trusted administrator credential verified by AdminSession. This installation has none. " +
         "Operator name, CurrentUserRole, and AccessLevel are editable labels and are not credentials.";
 
     public string? GetDenialReason() => Reason;

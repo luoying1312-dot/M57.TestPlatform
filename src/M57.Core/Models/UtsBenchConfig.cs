@@ -176,6 +176,11 @@ public sealed class UtsBenchConfig
     public int Cyc4TMs { get; set; } = 4000;
     public int Cyc5TMs { get; set; } = 500;
     public bool SaveCanLog { get; set; } = true;
+    /// <summary>
+    /// 测试数据目录格式："Template"（默认，客户 UTS 模板）或 "CcuV17"（原 LabVIEW CCU_V1.7 台架：
+    /// 脚本名前缀、CANUDSudslog、Error_Log.txt、Module{N}\ 下的以太网打流与 LVDS 画面）。
+    /// </summary>
+    public string TestDataLayout { get; set; } = "Template";
     public string CanLogDir { get; set; } = GetDefaultCanLogDir();
     public string CanLogBaseName { get; set; } = "udslog";
     public int CanLogMaxSizeMb { get; set; } = 50;

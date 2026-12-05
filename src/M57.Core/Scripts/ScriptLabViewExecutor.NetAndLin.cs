@@ -288,6 +288,14 @@ public sealed partial class ScriptLabViewExecutor
                     else
                         NativeWorkerHost.SwitchDownload(FkSwitchInstanceCache.Shared, job.Endpoint, job.RemoteLog, localTmp);
                     var content = File.Exists(localTmp) ? await File.ReadAllTextAsync(localTmp, ct).ConfigureAwait(false) : "";
+                    // 原始打流输出随结果带回，测试数据目录按 CCU 模板存到 Module{N}\Module{N}_{命令}\（解析失败也保留，便于排查）
+                    result.Raw.Add(new RawExchange
+                    {
+                        Time = DateTime.Now,
+                        Channel = Cycle.FigKeyLog.IperfLogChannel,
+                        Request = Path.GetFileName(job.RemoteLog),
+                        Response = content.Length > 0 ? content : $"(no iperf3 output downloaded from {job.RemoteLog})",
+                    });
                     var lossMatches = Regex.Matches(content, @"\(\s*(\d+(?:\.\d+)?)%\s*\)");
                     if (lossMatches.Count == 0 || !double.TryParse(lossMatches[^1].Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var lossPct))
                         throw new InvalidDataException($"Could not parse iperf3 packet loss from {job.RemoteLog}.");
