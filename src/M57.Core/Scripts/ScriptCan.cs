@@ -193,10 +193,8 @@ public sealed class ScriptCanBus : IDisposable
             _match = match;
         }
 
-        internal void Offer(CanFrame frame)
-        {
-            if (!_tcs.Task.IsCompleted && _match(frame)) _tcs.TrySetResult(frame);
-        }
+        internal bool Offer(CanFrame frame) =>
+            !_tcs.Task.IsCompleted && _match(frame) && _tcs.TrySetResult(frame);
 
         /// <summary>超时返回 null。</summary>
         public async Task<CanFrame?> WaitAsync(int timeoutMs, CancellationToken ct)
@@ -242,6 +240,8 @@ public sealed class ScriptCanBus : IDisposable
     public event Action<string>? CyclicError;
     /// <summary>脚本 CAN 通道发生报文收发时触发（channel, isTx, frame）。</summary>
     public event Action<int, bool, CanFrame>? FrameTransferred;
+    /// <summary>脚本发出的单帧、周期首帧和脚本等待匹配的响应；周期参数只在周期首帧上提供。</summary>
+    internal event Action<int, bool, CanFrame, int?>? ScriptFrameTransferred;
 
     public int CyclicCount
     {
@@ -269,7 +269,9 @@ public sealed class ScriptCanBus : IDisposable
         if (state.HasScriptTraffic) FrameTransferred?.Invoke(state.Channel, false, frame);
         Listener[] listeners;
         lock (state.Listeners) listeners = state.Listeners.ToArray();
-        foreach (var l in listeners) l.Offer(frame);
+        var matched = false;
+        foreach (var listener in listeners) matched |= listener.Offer(frame);
+        if (matched) ScriptFrameTransferred?.Invoke(state.Channel, false, frame, null);
     }
 
     public void Send(int channel, CanFrame frame)
@@ -278,6 +280,7 @@ public sealed class ScriptCanBus : IDisposable
         state.HasScriptTraffic = true;
         state.Adapter.Send(frame);
         FrameTransferred?.Invoke(channel, true, frame);
+        ScriptFrameTransferred?.Invoke(channel, true, frame, null);
     }
 
     /// <summary>取得通道的适配器（按需打开）。同一通道上的 UDS 节点诊断与报文步骤共用它。</summary>
@@ -332,6 +335,7 @@ public sealed class ScriptCanBus : IDisposable
                 state.Cyclic[frame.Id] = new CyclicEntry(null, hwId);
             }
             FrameTransferred?.Invoke(channel, true, frame);
+            ScriptFrameTransferred?.Invoke(channel, true, frame, periodMs);
             return;
         }
 
@@ -347,6 +351,7 @@ public sealed class ScriptCanBus : IDisposable
             if (state.Cyclic.Remove(frame.Id, out var old)) StopEntry(state.Adapter, old);
             state.Cyclic[frame.Id] = entry;
         }
+        ScriptFrameTransferred?.Invoke(channel, true, frame, periodMs);
         entry.LoopTask = Task.Run(async () =>
         {
             using (cts)

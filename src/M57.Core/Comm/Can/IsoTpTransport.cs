@@ -11,6 +11,7 @@ namespace M57.Core.Comm.Can;
 /// </summary>
 public sealed class IsoTpTransport : IUdsTransport
 {
+    private sealed record SingleFrameResponse(byte[] Payload, byte[] WireData);
     private readonly ICanAdapter _can;
     private readonly bool _ownsAdapter;
     private readonly object _rxLock = new();
@@ -23,6 +24,7 @@ public sealed class IsoTpTransport : IUdsTransport
     private int _disposed;
 
     public string Name => "DoCAN";
+    internal byte[]? LastReceivedSingleFrame { get; private set; }
     public uint TxId { get; set; }
     public uint RxId { get; set; }
     public uint FunctionalId { get; set; } = 0x7DF;
@@ -217,7 +219,7 @@ public sealed class IsoTpTransport : IUdsTransport
                     _rxSequence = 0;
                     DisarmRxTimerUnsafe();
                 }
-                _rx.Writer.TryWrite(d.AsSpan(start, len).ToArray());
+                _rx.Writer.TryWrite(new SingleFrameResponse(d.AsSpan(start, len).ToArray(), d.ToArray()));
                 break;
             }
             case 0x1:   // 首帧
@@ -313,6 +315,12 @@ public sealed class IsoTpTransport : IUdsTransport
             throw new IOException("DoCAN channel closed");
         }
         ct.ThrowIfCancellationRequested();
+        LastReceivedSingleFrame = null;
+        if (item is SingleFrameResponse single)
+        {
+            LastReceivedSingleFrame = single.WireData;
+            return single.Payload;
+        }
         if (item is byte[] data) return data;
         if (item is Exception ex) ExceptionDispatchInfo.Capture(ex).Throw();
         throw new IOException("Invalid data in the DoCAN receive queue");

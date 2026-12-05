@@ -569,7 +569,7 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Style="{StaticResource RibbonButton}" Click="DisplayButton_Click"
+                            <Button x:Name="DisplayMenuButton" Style="{StaticResource RibbonButton}" Click="DisplayButton_Click"
                                     ToolTip="{loc:Tr Main.Btn.Display.Tip}">
                                 <Button.ContextMenu>
                                     <ContextMenu>
@@ -592,7 +592,7 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Style="{StaticResource RibbonButton}" Click="UserButton_Click"
+                            <Button x:Name="UserMenuButton" Style="{StaticResource RibbonButton}" Click="UserButton_Click"
                                     ToolTip="{loc:Tr Main.Btn.User.Tip}">
                                 <Button.ContextMenu>
                                     <ContextMenu>
@@ -765,7 +765,7 @@
                             </TabControl.Resources>
 
                             <!-- Tab 0: Module 1 -->
-                            <TabItem Style="{StaticResource ModuleTabItem}" Tag="0">
+                            <TabItem x:Name="Module1Tab" Style="{StaticResource ModuleTabItem}" Tag="0">
                                 <TabItem.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Module 1" VerticalAlignment="Center" FontWeight="SemiBold" />

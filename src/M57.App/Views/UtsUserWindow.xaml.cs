@@ -28,6 +28,8 @@ public partial class UtsUserWindow : Window
         OperatorBox.Focus();
     }
 
+    internal void SelectAdminRoleForScreenshot() => RoleBox.SelectedIndex = 1;
+
     private string SelectedRole => (RoleBox.SelectedItem as ComboBoxItem)?.Tag as string ?? UserRoles.Operator;
 
     private Brush HintBrush => (Brush)FindResource("RunBrush");

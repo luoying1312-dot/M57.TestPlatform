@@ -82,6 +82,7 @@ public static partial class ExcelScriptLoader
         var groupSheet = wb.Worksheet(ScriptFormat.GroupSheet);
         var groupCols = Header(groupSheet);
         var groups = new List<(string Name, double Order, int Row)>();
+        var groupModes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in groupSheet.RowsUsed().Skip(1))
         {
             var name = Cell(row, groupCols, "Part Group", 1);
@@ -90,6 +91,9 @@ public static partial class ExcelScriptLoader
             var seq = Cell(row, groupCols, "Sequence", 2);
             var order = double.TryParse(seq, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n : double.MaxValue;
             groups.Add((name, order, row.RowNumber()));
+            // Sequence 列的 P / S：P = 多工位并行，S = 多工位轮流（独占）
+            if (seq.Equals("P", StringComparison.OrdinalIgnoreCase) || seq.Equals("S", StringComparison.OrdinalIgnoreCase))
+                groupModes[name] = seq.ToUpperInvariant();
         }
         var items = new List<TestItemDefinition>();
         var sources = new Dictionary<string, (string Sheet, int Row)>(StringComparer.OrdinalIgnoreCase);
@@ -107,7 +111,12 @@ public static partial class ExcelScriptLoader
                 enabled.Add(groupName);
                 var steps = ReadOriginalSheet(sheet, tables, bench, dbc, dbcProblem, labViewMode);
                 if (steps.Count == 0) warnings.Add($"Group '{groupName}' has no executable steps");
-                foreach (var item in steps) sources[item.Id] = (sheet.Name, item.Params.GetInt("src_row", 0));
+                groupModes.TryGetValue(groupName, out var mode);
+                foreach (var item in steps)
+                {
+                    sources[item.Id] = (sheet.Name, item.Params.GetInt("src_row", 0));
+                    if (mode is not null) item.Params[ScriptFormat.GroupSequenceParam] = mode;
+                }
                 items.AddRange(steps);
             }
         }
@@ -298,6 +307,17 @@ public static partial class ExcelScriptLoader
         {
             dictCmd = item.Params.GetString("request");
             dictResp = item.Params.GetString("expect");
+        }
+        // 步骤表第 7 列（TestGroup）= 重测次数、第 8 列 = 重测间隔（秒）：所有类型的步骤都带上，
+        // UDS / LVDS 在执行器内部重测，其余由执行引擎统一重测（第一次 PASS 即停，否则测满次数以最后一次为准）
+        if (item.Executor != ScriptFormat.UnavailableExecutor && item.Params["retry_count"] is null)
+        {
+            var (stepRetries, _, stepRetryDelayMs) = ParseLegacyRetry(step.RetrySpec, step.RetryDelay);
+            if (stepRetries > 1)
+            {
+                item.Params["retry_count"] = stepRetries;
+                if (stepRetryDelayMs > 0) item.Params["retry_delay_ms"] = stepRetryDelayMs;
+            }
         }
         item.Params["src_sheet"] = sheet;
         item.Params["src_row"] = row;

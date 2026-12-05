@@ -393,7 +393,7 @@
                             ToolTip="{loc:Tr Cfg.LoadTip}" />
                     <Button Content="{loc:Tr Common.SaveEllipsis}" Click="OnSaveBenchConfig" Style="{StaticResource CfgHeaderButton}"
                             ToolTip="{loc:Tr Cfg.SaveTip}" />
-                    <Button Content="NI-MAX..." Click="OnOpenNiMaxWindow" Style="{StaticResource CfgAccentButton}"
+                    <Button Content="{loc:Tr Cfg.NiMax}" Click="OnOpenNiMaxWindow" Style="{StaticResource CfgAccentButton}"
                             ToolTip="{loc:Tr Cfg.NiMaxTip}" />
                 </StackPanel>
             </Grid>
@@ -485,7 +485,7 @@
                                     <DataGridTemplateColumn Header="{loc:Tr Cfg.Col.Seq}" Width="56" IsReadOnly="True">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="P" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding SequenceMode, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>

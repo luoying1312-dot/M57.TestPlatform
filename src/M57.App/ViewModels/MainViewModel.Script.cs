@@ -168,6 +168,10 @@ public partial class MainViewModel
     /// <summary>当前是否已真正加载任务脚本（区分“路径框中显示了默认/待加载路径”与“已刷新加载”）。</summary>
     public bool HasLoadedScript => _script is not null;
 
+    /// <summary>当前脚本的全部步骤（主序列 + Initial/Sleep 等附表），供屏幕采集显示取 LVDS 通道名称。</summary>
+    public IReadOnlyList<TestItemDefinition> AllScriptItems =>
+        _script is null ? [] : _script.Items.Concat(_script.AuxSheets.Values.SelectMany(steps => steps)).ToList();
+
     /// <summary>Manual.vi 独立记住的脚本路径与目标工位索引（与主界面自动测试完全隔离、互不干扰）。</summary>
     public string ManualScriptPath { get; set; } = "";
     public int ManualStationIndex { get; set; }

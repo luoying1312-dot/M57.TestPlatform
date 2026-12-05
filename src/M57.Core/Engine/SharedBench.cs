@@ -15,6 +15,8 @@ internal enum SharedInstrumentLockKind
     DsgRf,
     /// <summary>共享程控电源调压窗口（如 BUB_Sleep_8V / BUB_Sleep_N 8V↔14V 测量段）。</summary>
     SharedPower,
+    /// <summary>TestGroup Sequence = S 但不涉及上述仪器的分组：多工位轮流执行整组。</summary>
+    SerialGroup,
 }
 
 /// <summary>一次共享电流扫描的结果：各电压下的总电流，以及当时由共享电源供电的工位数。</summary>
@@ -64,6 +66,7 @@ public sealed class SharedBenchCoordinator
     private readonly SemaphoreSlim _rfGroupLock = new(1, 1);
     private readonly SemaphoreSlim _dsgGroupLock = new(1, 1);
     private readonly SemaphoreSlim _sharedPowerLock = new(1, 1);
+    private readonly SemaphoreSlim _serialGroupLock = new(1, 1);
     private int _sharedPowerLockOwner = -1;
     private readonly object _cmwSync = new();
     private Cmw100Session? _cmw100;
@@ -117,36 +120,68 @@ public sealed class SharedBenchCoordinator
     /// <summary>判定某测试步骤在多工位并行时所属的共享仪器独占分组。</summary>
     internal static SharedInstrumentLockKind GetGroupLockKind(TestItemDefinition item)
     {
-        var g = item.Group;
+        // 原台架工作簿 TestGroup 的 Sequence 列：S = 多工位轮流（整组独占），P = 多工位并行。
+        // P 分组不按分组名整组加锁，只有真正操作共享仪器的单步仍按仪器独占，防止跨工位同时改写同一台仪器。
+        var seq = item.Params.GetString(ScriptFormat.GroupSequenceParam);
+        if (seq.Equals("P", StringComparison.OrdinalIgnoreCase))
+            return GetStepInstrumentLockKind(item);
+        // 共享电源调压要等所有工位到齐：这一步不持有任何分组锁，否则持锁等待会和排队的工位互相卡死
+        if (IsSharedPowerStep(item)) return SharedInstrumentLockKind.None;
+        if (seq.Equals("S", StringComparison.OrdinalIgnoreCase))
+        {
+            var byName = GetGroupNameLockKind(item);
+            if (byName != SharedInstrumentLockKind.None) return byName;
+            var byStep = GetStepInstrumentLockKind(item);
+            return byStep != SharedInstrumentLockKind.None ? byStep : SharedInstrumentLockKind.SerialGroup;
+        }
+        // 优先级 CMW > DSG > 共享电源，与原先的判定顺序一致
+        var named = GetGroupNameLockKind(item);
+        var step = GetStepInstrumentLockKind(item);
+        if (named == SharedInstrumentLockKind.None) return step;
+        if (step == SharedInstrumentLockKind.None) return named;
+        return (SharedInstrumentLockKind)Math.Min((int)named, (int)step);
+    }
+
+    private static bool IsSharedPowerStep(TestItemDefinition item) =>
+        item.Executor == ScriptFormat.LabViewExecutor &&
+        item.Params.GetString("lv_type").Trim().Equals("Power", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>只看单步本身是否直接操作共享仪器（CMW100 / DSG815 / 共享电源调压）。</summary>
+    private static SharedInstrumentLockKind GetStepInstrumentLockKind(TestItemDefinition item)
+    {
         var lvType = item.Params.GetString("lv_type");
         if (Cmw100Step.IsItem(item) ||
-            g.StartsWith("RF_TX", StringComparison.OrdinalIgnoreCase) ||
+            item.Params.GetString("lv_command").Equals("RF-T", StringComparison.OrdinalIgnoreCase))
+            return SharedInstrumentLockKind.CmwRf;
+        if (lvType.Equals("AM", StringComparison.OrdinalIgnoreCase) ||
+            lvType.Equals("FM", StringComparison.OrdinalIgnoreCase) ||
+            lvType.Equals("FM_F", StringComparison.OrdinalIgnoreCase) ||
+            lvType.Equals("RF_OFF", StringComparison.OrdinalIgnoreCase))
+            return SharedInstrumentLockKind.DsgRf;
+        // 共享电源调压（lv_type Power）不在这里加锁：由 SetSharedVoltageAsync 按轮次让所有工位同步后统一调压。
+        // 若在等待其他工位时还持有调压锁，后到的工位拿不到锁也就到不了同步点，会互相卡死。
+        return SharedInstrumentLockKind.None;
+    }
+
+    /// <summary>没有 Sequence 信息时沿用的按分组名整组独占规则。</summary>
+    private static SharedInstrumentLockKind GetGroupNameLockKind(TestItemDefinition item)
+    {
+        var g = item.Group;
+        if (g.StartsWith("RF_TX", StringComparison.OrdinalIgnoreCase) ||
             g.Equals("RF_RX", StringComparison.OrdinalIgnoreCase) ||
             g.Equals("BT_CFG_P", StringComparison.OrdinalIgnoreCase) ||
             g.Equals("BT_GET", StringComparison.OrdinalIgnoreCase) ||
             g.Equals("WIFI_TEST", StringComparison.OrdinalIgnoreCase) ||
-            g.Equals("CMW_OFF", StringComparison.OrdinalIgnoreCase) ||
-            item.Params.GetString("lv_command").Equals("RF-T", StringComparison.OrdinalIgnoreCase))
+            g.Equals("CMW_OFF", StringComparison.OrdinalIgnoreCase))
             return SharedInstrumentLockKind.CmwRf;
 
-        if (lvType.Equals("AM", StringComparison.OrdinalIgnoreCase) ||
-            lvType.Equals("FM", StringComparison.OrdinalIgnoreCase) ||
-            lvType.Equals("FM_F", StringComparison.OrdinalIgnoreCase) ||
-            lvType.Equals("RF_OFF", StringComparison.OrdinalIgnoreCase) ||
-            g.Equals("AM", StringComparison.OrdinalIgnoreCase) ||
+        if (g.Equals("AM", StringComparison.OrdinalIgnoreCase) ||
             g.Equals("FM", StringComparison.OrdinalIgnoreCase) ||
             g.Equals("FM87", StringComparison.OrdinalIgnoreCase) ||
             g.Equals("FM108", StringComparison.OrdinalIgnoreCase))
             return SharedInstrumentLockKind.DsgRf;
 
-        var srcSheet = item.Params.GetString("src_sheet");
-        if (lvType.Equals("Power", StringComparison.OrdinalIgnoreCase) ||
-            g.Equals("BUB_Sleep_8V", StringComparison.OrdinalIgnoreCase) ||
-            g.Equals("BUB_Sleep_N", StringComparison.OrdinalIgnoreCase) ||
-            srcSheet.Equals("BUB_Sleep_8V", StringComparison.OrdinalIgnoreCase) ||
-            srcSheet.Equals("BUB_Sleep_N", StringComparison.OrdinalIgnoreCase))
-            return SharedInstrumentLockKind.SharedPower;
-
+        // BUB_Sleep_8V / BUB_Sleep_N 不再整组独占：其中的共享电源调压改由 SetSharedVoltageAsync 让所有工位同步后统一执行
         return SharedInstrumentLockKind.None;
     }
 
@@ -156,6 +191,7 @@ public sealed class SharedBenchCoordinator
         SharedInstrumentLockKind.CmwRf => AcquireRfGroupLockAsync(ct),
         SharedInstrumentLockKind.DsgRf => AcquireDsgGroupLockAsync(ct),
         SharedInstrumentLockKind.SharedPower => AcquireSharedPowerLockAsync(stationIndex, ct),
+        SharedInstrumentLockKind.SerialGroup => AcquireSerialGroupLockAsync(ct),
         _ => Task.FromResult<IDisposable>(NoopReleaser.Instance),
     };
 
@@ -164,6 +200,12 @@ public sealed class SharedBenchCoordinator
     {
         await _rfGroupLock.WaitAsync(ct).ConfigureAwait(false);
         return new Releaser(_rfGroupLock);
+    }
+
+    private async Task<IDisposable> AcquireSerialGroupLockAsync(CancellationToken ct)
+    {
+        await _serialGroupLock.WaitAsync(ct).ConfigureAwait(false);
+        return new Releaser(_serialGroupLock);
     }
 
     /// <summary>多工位并行时串行独占 DSG815 射频信号源（AM/FM/FM_F/RF_OFF），避免跨工位互相切频或关断射频。</summary>
@@ -220,6 +262,11 @@ public sealed class SharedBenchCoordinator
             _powerRounds.Clear();
             _stationSweepRound.Clear();
             _sweepRounds.Clear();
+            _stationVoltageRound.Clear();
+            _voltageRounds.Clear();
+            foreach (var round in _boundaryRounds.Values) round.Tcs.TrySetResult();
+            _stationBoundaryRound.Clear();
+            _boundaryRounds.Clear();
             _legacyPowerCycle = null;
             _runCancellation = cancellationToken;
         }
@@ -238,6 +285,10 @@ public sealed class SharedBenchCoordinator
             {
                 if (round.Started) tasks.Add(round.Tcs.Task);
             }
+            foreach (var round in _voltageRounds.Values)
+            {
+                if (round.Started) tasks.Add(round.Tcs.Task);
+            }
         }
         return tasks.Count == 0 ? Task.CompletedTask : Task.WhenAll(tasks);
     }
@@ -249,7 +300,11 @@ public sealed class SharedBenchCoordinator
         {
             _participants.Remove(station);
             foreach (var round in _sweepRounds.Values) round.Arrived.Remove(station);
+            foreach (var round in _voltageRounds.Values) round.Arrived.Remove(station);
+            foreach (var round in _boundaryRounds.Values) round.Arrived.Remove(station);
             TryStartPendingSweeps();
+            TryStartPendingVoltageRounds();
+            TryReleaseGroupBoundaries();
         }
     }
 
@@ -489,5 +544,230 @@ public sealed class SharedBenchCoordinator
 
         Interlocked.Increment(ref _sweepCount);
         return new CurrentSweepResult(result, poweredStations) { ChannelmA = channels, FirstStationChannel = FirstStationChannel };
+    }
+
+    private sealed class VoltageRoundState
+    {
+        public TaskCompletionSource Tcs { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public HashSet<int> Arrived { get; } = new();
+        public double Voltage { get; init; }
+        public bool Started { get; set; }
+    }
+
+    private readonly Dictionary<int, int> _stationVoltageRound = new();
+    private readonly Dictionary<int, VoltageRoundState> _voltageRounds = new();
+
+    /// <summary>
+    /// 脚本里的共享电源调压步骤（如 BUB_Sleep_8V 的 8 V、BUB_Sleep_N 的 14 V）。
+    /// 共享电源会同时改变所有工位的供电，所以按轮次同步：所有仍在运行的工位都走到同一次调压后才统一设一次电压，
+    /// 避免先到的工位把正在做射频等测试的其他工位降压，也避免不同工位的 8 V / 14 V 交错。
+    /// 没有登记并行运行时（单工位调试）直接调压。
+    /// </summary>
+    public async Task SetSharedVoltageAsync(int station, double voltage, CancellationToken ct)
+    {
+        if (_psu is null) throw new TestSetupException("Configure a programmable power supply to set its voltage.");
+        Task? task = null;
+        var roundIndex = 0;
+        VoltageRoundState? round = null;
+        var runCt = CancellationToken.None;
+        lock (_sync)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (_participants.Count > 0 && _participants.Contains(station))
+            {
+                runCt = _runCancellation;
+                runCt.ThrowIfCancellationRequested();
+                roundIndex = _stationVoltageRound.GetValueOrDefault(station);
+                _stationVoltageRound[station] = roundIndex + 1;
+                if (!_voltageRounds.TryGetValue(roundIndex, out round))
+                {
+                    round = new VoltageRoundState { Voltage = voltage };
+                    _voltageRounds[roundIndex] = round;
+                }
+                else if (Math.Abs(round.Voltage - voltage) > 1e-6)
+                {
+                    Log?.Invoke($"Shared power supply: station {station + 1} requested {voltage:0.###} V, but this synchronized step was opened at {round.Voltage:0.###} V; using {round.Voltage:0.###} V");
+                }
+                round.Arrived.Add(station);
+                if (round.Arrived.Count < _participants.Count)
+                    Log?.Invoke($"Shared power supply: station {station + 1} waiting for the other stations before setting {round.Voltage:0.###} V ({round.Arrived.Count}/{_participants.Count} arrived)");
+                task = round.Tcs.Task;
+                TryStartPendingVoltageRounds();
+            }
+        }
+
+        if (task is null || round is null)
+        {
+            // 单工位 / 未登记并行运行：直接调压
+            using (await AcquireSharedPowerLockAsync(-1, ct).ConfigureAwait(false))
+                await _psu.SetVoltageAsync(voltage, ct).ConfigureAwait(false);
+            return;
+        }
+
+        using var linkedCts = runCt.CanBeCanceled && runCt != ct
+            ? CancellationTokenSource.CreateLinkedTokenSource(ct, runCt)
+            : null;
+        var waitCt = linkedCts?.Token ?? ct;
+        try
+        {
+            await task.WaitAsync(waitCt).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (waitCt.IsCancellationRequested)
+        {
+            lock (_sync)
+            {
+                if (!round.Started)
+                {
+                    round.Arrived.Remove(station);
+                    if (_stationVoltageRound.TryGetValue(station, out var current) && current == roundIndex + 1)
+                        _stationVoltageRound[station] = roundIndex;
+                    TryStartPendingVoltageRounds();
+                }
+            }
+            throw;
+        }
+    }
+
+    // ---------------- 共享信号源分组（AM / FM / FM87 / FM108）的组间同步 ----------------
+
+    /// <summary>
+    /// 使用共享信号源 DSG 的音频分组：组内各工位并行，但进入该组前、离开该组后都要等所有运行中的工位到齐，
+    /// 保证同一时刻所有工位都在同一组里，信号源不会被还在测上一组 / 已进入下一组的工位改掉。
+    /// </summary>
+    public static bool IsSyncedInstrumentGroup(string? group) =>
+        !string.IsNullOrWhiteSpace(group) &&
+        (group.Equals("AM", StringComparison.OrdinalIgnoreCase) ||
+         group.Equals("FM", StringComparison.OrdinalIgnoreCase) ||
+         group.Equals("FM87", StringComparison.OrdinalIgnoreCase) ||
+         group.Equals("FM108", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>从 <paramref name="previousGroup"/> 切换到 <paramref name="nextGroup"/> 时是否需要组间同步。</summary>
+    public static bool NeedsGroupBoundarySync(string? previousGroup, string? nextGroup) =>
+        !string.Equals(previousGroup ?? "", nextGroup ?? "", StringComparison.OrdinalIgnoreCase) &&
+        (IsSyncedInstrumentGroup(previousGroup) || IsSyncedInstrumentGroup(nextGroup));
+
+    private sealed class GroupBoundaryState
+    {
+        public TaskCompletionSource Tcs { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public HashSet<int> Arrived { get; } = new();
+        public string Key { get; init; } = "";
+        public bool Released { get; set; }
+    }
+
+    private readonly Dictionary<int, int> _stationBoundaryRound = new();
+    private readonly Dictionary<int, GroupBoundaryState> _boundaryRounds = new();
+
+    /// <summary>
+    /// 工位从一组切到下一组时调用：若离开或进入的是 <see cref="IsSyncedInstrumentGroup"/> 分组，
+    /// 等所有仍在运行的工位都走到同一个组边界后再一起继续。没有登记并行运行（单工位）时直接返回。
+    /// 调用方等待前必须先释放自己持有的分组 / 仪器锁，否则会互相卡死。
+    /// </summary>
+    public Task PassGroupBoundaryAsync(int station, string? previousGroup, string? nextGroup, CancellationToken ct) =>
+        NeedsGroupBoundarySync(previousGroup, nextGroup)
+            ? SyncAllStationsAsync(station, $"{previousGroup ?? "(start)"} -> {nextGroup ?? "(end)"}", ct)
+            : Task.CompletedTask;
+
+    /// <summary>
+    /// 同步分组里会关掉共享信号源的步骤（如 FM108 末尾的 RF_OFF）：执行前所有工位先集合，
+    /// 避免先做完的工位把还在调台 / 采集的工位的信号关掉。
+    /// </summary>
+    public static bool NeedsStepSync(TestItemDefinition item) =>
+        IsSyncedInstrumentGroup(item.Group) &&
+        item.Params.GetString("lv_type").Trim().Equals("RF_OFF", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 通用集合点：所有仍在运行的工位按相同顺序走到第 N 个集合点后一起继续。没有登记并行运行（单工位）时直接返回。
+    /// 调用方等待前必须先释放自己持有的分组 / 仪器锁，否则会互相卡死。
+    /// </summary>
+    public async Task SyncAllStationsAsync(int station, string key, CancellationToken ct)
+    {
+        Task task;
+        GroupBoundaryState round;
+        int roundIndex;
+        var runCt = CancellationToken.None;
+        lock (_sync)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (_participants.Count <= 1 || !_participants.Contains(station)) return;
+            runCt = _runCancellation;
+            runCt.ThrowIfCancellationRequested();
+            roundIndex = _stationBoundaryRound.GetValueOrDefault(station);
+            _stationBoundaryRound[station] = roundIndex + 1;
+            if (!_boundaryRounds.TryGetValue(roundIndex, out round!))
+            {
+                round = new GroupBoundaryState { Key = key };
+                _boundaryRounds[roundIndex] = round;
+            }
+            else if (!string.Equals(round.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                Log?.Invoke($"Group sync: station {station + 1} reached '{key}', but this sync point was opened at '{round.Key}'; waiting with it");
+            }
+            round.Arrived.Add(station);
+            if (round.Arrived.Count < _participants.Count)
+                Log?.Invoke($"Group sync: station {station + 1} at '{key}', waiting for the other stations ({round.Arrived.Count}/{_participants.Count} arrived)");
+            task = round.Tcs.Task;
+            TryReleaseGroupBoundaries();
+        }
+
+        using var linkedCts = runCt.CanBeCanceled && runCt != ct
+            ? CancellationTokenSource.CreateLinkedTokenSource(ct, runCt)
+            : null;
+        var waitCt = linkedCts?.Token ?? ct;
+        try
+        {
+            await task.WaitAsync(waitCt).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (waitCt.IsCancellationRequested)
+        {
+            lock (_sync)
+            {
+                if (!round.Released)
+                {
+                    round.Arrived.Remove(station);
+                    if (_stationBoundaryRound.TryGetValue(station, out var current) && current == roundIndex + 1)
+                        _stationBoundaryRound[station] = roundIndex;
+                    TryReleaseGroupBoundaries();
+                }
+            }
+            throw;
+        }
+    }
+
+    /// <summary>调用方需持有 _sync。所有仍在运行的工位都到达（或已越过）某个组边界时放行。</summary>
+    private void TryReleaseGroupBoundaries()
+    {
+        foreach (var (roundIndex, round) in _boundaryRounds.OrderBy(kv => kv.Key))
+        {
+            if (round.Released || round.Arrived.Count == 0) continue;
+            if (!_participants.All(p => round.Arrived.Contains(p) || _stationBoundaryRound.GetValueOrDefault(p) > roundIndex)) continue;
+            round.Released = true;
+            Log?.Invoke($"Group sync: all running stations reached '{round.Key}', continuing together");
+            round.Tcs.TrySetResult();
+        }
+    }
+
+    /// <summary>调用方需持有 _sync。</summary>
+    private void TryStartPendingVoltageRounds()
+    {
+        if (_runCancellation.IsCancellationRequested) return;
+        foreach (var (roundIndex, round) in _voltageRounds.OrderBy(kv => kv.Key))
+        {
+            if (round.Started || round.Arrived.Count == 0) continue;
+            if (!_participants.All(p => round.Arrived.Contains(p) || _stationVoltageRound.GetValueOrDefault(p) > roundIndex)) continue;
+            round.Started = true;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using (await AcquireSharedPowerLockAsync(-1, CancellationToken.None).ConfigureAwait(false))
+                    {
+                        Log?.Invoke($"Shared power supply: all running stations arrived, setting {round.Voltage:0.###} V");
+                        await _psu!.SetVoltageAsync(round.Voltage, CancellationToken.None).ConfigureAwait(false);
+                    }
+                    round.Tcs.TrySetResult();
+                }
+                catch (Exception e) { round.Tcs.TrySetException(e); }
+            });
+        }
     }
 }

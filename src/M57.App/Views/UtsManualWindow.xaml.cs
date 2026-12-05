@@ -1119,19 +1119,20 @@ public partial class UtsManualWindow : Window
                 if (stationIndex is int stIdx)
                     ScriptLabViewExecutor.SetStationSleepQuiet(stIdx, true);
                 _dmcRelayCleanupPending = true;
-                await CloseManualCanRouteAsync(stationIndex, ct);
-                var sleepOps = DmcManualConfig.IdleSafeIoStates
+                // Sleep-T：HornRlyCtrSw(ECALLKEY_IN) / Extern_TBox_Mute_IN(ResSingle) 置 ON（DUT 休眠必需），再断开 IGON_CDCU；
+                // 不复位其他 IO/CAN 继电器，也不动 PWM/LIN
+                var sleepOps = DmcManualConfig.SleepRequiredIoStates
                     .Where(op => _vm.HasDmcNamedRelay(stationIndex, op.Name))
                     .ToList();
                 if (sleepOps.Count > 0)
-                    await _vm.OperateDmcNamedRelaysAsync(stationIndex, sleepOps, ct);
-                Exception? pwmError = null;
-                try { await _vm.StopDmcManualPwmAndLinAsync(stationIndex, ct); }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                catch (Exception ex) { pwmError = ex; }
+                {
+                    var sleepIoOn = await _vm.OperateDmcNamedRelaysAsync(stationIndex, sleepOps, ct);
+                    result.Measurements.Add(Measurement.Text("Sleep HornRlyCtrSw/TBox_Mute", sleepIoOn ? "ON" : "OFF", "ON", sleepIoOn));
+                    if (!sleepIoOn)
+                        throw new IOException("HornRlyCtrSw / Extern_TBox_Mute_IN did not read back ON.");
+                }
                 var outputs = await _vm.OperateDmcManualAsync(stationIndex, "IGON_CDCU", false, ct);
                 UpdateDmcOutputs(outputs);
-                if (pwmError is not null) throw pwmError;
                 await Task.Delay(150, ct);
                 result.Measurements.Add(Measurement.Text(command, "IGON OFF", null, true));
                 result.Measurements.Add(Measurement.Text("Sleep KL30 readback", outputs.Kl30 ? "ON" : "OFF", null, null));
@@ -1619,28 +1620,11 @@ public partial class UtsManualWindow : Window
                 await RefreshTelemetryAsync(silent: true);
                 return;
             }
-            string? activeIoGroup = null;
-            async Task CloseManualIoGroupAsync(CancellationToken cleanupCt)
-            {
-                if (activeIoGroup is null) return;
-                activeIoGroup = null;
-                if (!_vm.HasDmcManualMode || !_vm.HasDmcManualMapping(CurrentStationIndex)) return;
-                var ops = DmcManualConfig.IdleSafeIoStates
-                    .Where(op => _vm.HasDmcNamedRelay(CurrentStationIndex, op.Name))
-                    .ToList();
-                if (ops.Count > 0)
-                    await _vm.OperateDmcNamedRelaysAsync(CurrentStationIndex, ops, cleanupCt);
-            }
-            try
-            {
+            // 继电器状态完全按脚本走：分组结束不再自动复位 IO 继电器（测试结束的断电清理仍保留）
             for (var i = 0; i < targets.Count; i++)
             {
                 if (ct.IsCancellationRequested) break;
                 var item = targets[i];
-                if (activeIoGroup is not null && !string.Equals(activeIoGroup, item.Function, StringComparison.OrdinalIgnoreCase))
-                    await CloseManualIoGroupAsync(ct);
-                if (DmcManualConfig.IsIoRelayTestGroup(item.Function))
-                    activeIoGroup = item.Function;
                 if (CurrentStationIndex is int sleepStIdx &&
                     (item.Function.Equals("Sleep", StringComparison.OrdinalIgnoreCase) ||
                      item.Function.Equals("CurrentQ", StringComparison.OrdinalIgnoreCase)))
@@ -1683,15 +1667,6 @@ public partial class UtsManualWindow : Window
                 }
 
                 await Task.Delay(120, ct);
-            }
-            }
-            finally
-            {
-                if (targets.Count > 1 && activeIoGroup is not null)
-                {
-                    try { await CloseManualIoGroupAsync(CancellationToken.None); }
-                    catch { /* 收尾关闭 IO 继电器异常不掩盖主流程 */ }
-                }
             }
         }
         catch (OperationCanceledException)

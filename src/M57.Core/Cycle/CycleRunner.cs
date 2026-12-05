@@ -165,6 +165,8 @@ public sealed class CycleSummary
     public int RoundsCompleted { get; set; }
     public bool DurationLimitReached { get; set; }
     public bool Aborted { get; set; }
+    /// <summary>所有工位都执行到脚本 TestStop，测试按脚本提前正常结束。</summary>
+    public bool TestStopped { get; set; }
     public bool EndStateCleanupFailed { get; set; }
     public string Error { get; set; } = "";
     public int PassSteps { get; set; }
@@ -210,6 +212,12 @@ public sealed class CycleRunner
     private readonly ExecutorRegistry _registry;
     private readonly IPowerSupply? _psu;
     private readonly IRelayBoard? _relays;
+    /// <summary>本次运行中已执行到脚本 TestStop 的工位：这些工位不再跑后续的遍、阶段和轮次。</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> _testStopped = new();
+
+    /// <summary>脚本里的 TestStop 步骤（原有台架工作簿 Type=TestStop）。</summary>
+    internal static bool IsTestStop(TestItemDefinition item) =>
+        item.Params.GetString("lv_type").Trim().Equals("TestStop", StringComparison.OrdinalIgnoreCase);
 
     public CycleRunner(ProductProfile profile, TestProject project, IPowerSupply? powerSupply, IRelayBoard? relays, ExecutorRegistry? registry = null)
     {
@@ -231,6 +239,9 @@ public sealed class CycleRunner
 
     private static string Minutes(TimeSpan t) => t.TotalMinutes.ToString("0.###", CultureInfo.InvariantCulture);
 
+    private static string FirstNonEmpty(params string?[] values) =>
+        values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim() ?? "";
+
     public async Task<CycleSummary> RunAsync(PowerCyclePlan plan, CycleSequences sequences, IReadOnlyList<CycleStation> stations,
         CycleOptions options, CancellationToken ct = default)
     {
@@ -248,6 +259,7 @@ public sealed class CycleRunner
         var scale = options.TimeScale;
         TimeSpan Scaled(TimeSpan t) => TimeSpan.FromTicks((long)(t.Ticks / scale));
         var phases = plan.PhasesPerRound();
+        _testStopped.Clear();
         var started = DateTime.Now;
         var unavailable = sequences.NotExecuted.Select(step =>
         {
@@ -270,7 +282,8 @@ public sealed class CycleRunner
         var testName = options.TestName.Length > 0 ? options.TestName : $"{Path.GetFileNameWithoutExtension(options.SequencePath)} + {plan.Name}";
 
         using var log = new FigKeyLog(options.LogRoot, started, stations, options.LogFormat, options.SlotDuts,
-            enableCanLog: options.SaveCanLog, enableTdms: options.SaveTdms, canDeviceIndex: options.CanDeviceIndex);
+            enableCanLog: options.SaveCanLog, enableTdms: options.SaveTdms, canDeviceIndex: options.CanDeviceIndex,
+            namePrefix: Path.GetFileNameWithoutExtension(options.SequencePath));
         summary.LogDirectory = log.Directory;
         LogDirectoryCreated?.Invoke(log.Directory);
         log.WriteInfoHeader(options.SequencePath, options.CyclePath, options.SystemVersion, testName, stations, options.Rounds, started);
@@ -314,6 +327,7 @@ public sealed class CycleRunner
                     await compatibility.PrepareAsync(ct, activeKeys).ConfigureAwait(false);
                 }
             }
+            var allTestStopped = false;
             for (var round = options.StartRound; round <= options.Rounds; round++)
             {
                 var roundStartElapsed = clock.Elapsed;
@@ -364,6 +378,10 @@ public sealed class CycleRunner
                     using var phaseCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     var phaseToken = phaseCancellation.Token;
                     ExceptionDispatchInfo? firstFailure = null;
+                    // 共享程控电源：登记本阶段并行的工位，脚本里的调压步骤（如 BUB_Sleep_8V / BUB_Sleep_N）等所有工位到齐后统一执行；
+                    // 工位结束本阶段即退出同步，不再让其他工位等它
+                    var phaseBench = stations.Count > 1 ? stations.Select(s => s.Hub.SharedBench).FirstOrDefault(b => b is not null) : null;
+                    phaseBench?.BeginRun(stations.Select(s => s.Index), phaseToken);
                     var tasks = stations.Select(station => Task.Run(async () =>
                     {
                         try
@@ -388,14 +406,34 @@ public sealed class CycleRunner
                                 await phaseCancellation.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                             }
                         }
+                        finally
+                        {
+                            phaseBench?.Leave(station.Index);
+                        }
                     }, CancellationToken.None)).ToList();
                     try { await Task.WhenAll(tasks).ConfigureAwait(false); }
-                    finally { record.Ended = DateTime.Now; }
+                    finally
+                    {
+                        record.Ended = DateTime.Now;
+                        if (phaseBench is not null)
+                            await phaseBench.WaitForOperationsAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                    }
                     firstFailure?.Throw();
                     ct.ThrowIfCancellationRequested();
+                    if (stations.Count > 0 && stations.All(s => _testStopped.ContainsKey(s.Index)))
+                    {
+                        allTestStopped = true;
+                        break;
+                    }
                 }
                 summary.RoundsCompleted = round - options.StartRound + 1;
                 Write("INFO", $"Round {round}/{options.Rounds} finished");
+                if (allTestStopped)
+                {
+                    summary.TestStopped = true;
+                    Write("INFO", "All stations reached TestStop; the cycle test ends as the script requests.");
+                    break;
+                }
                 if (options.DurationLimit is { } limit && clock.Elapsed >= limit)
                 {
                     summary.DurationLimitReached = true;
@@ -519,6 +557,16 @@ public sealed class CycleRunner
                     summary.Error = string.IsNullOrEmpty(summary.Error) ? err : $"{summary.Error} | {err}";
                     Write("ERROR", err);
                 }
+            }
+            if (log.Format == TestDataFormat.CcuV17)
+            {
+                // CCU_V1.7：本次运行的 LVDS 采集画面归档到 Module{N}\Module{N}_LVDS\
+                try
+                {
+                    var copied = log.CollectLvdsImages(stations, lists.Values.SelectMany(items => items));
+                    if (copied > 0) Write("INFO", $"Archived {copied} LVDS capture image(s) into the test data folder");
+                }
+                catch (Exception e) { Write("WARN", "Could not archive LVDS capture images: " + e.Message); }
             }
             summary.Stopped = DateTime.Now;
             try { log.WriteStop(summary.Stopped); }
@@ -657,23 +705,17 @@ public sealed class CycleRunner
             if (remaining > TimeSpan.Zero) await Task.Delay(remaining, ct).ConfigureAwait(false);
         }
 
+        // 共享信号源分组（AM/FM/FM87/FM108）组间同步：记住本工位上一个分组，跨遍数也连续计算
+        string? syncedGroup = null;
+
         // 一遍序列；阶段到点时等当前步骤完成后停下，剩余步骤不再执行
         async Task<bool> RunListAsync(CycleStage stage)
         {
             var sharedBench = station.Hub.SharedBench;
-            var dmcManual = !station.Hub.Simulated ? station.Hub.Bench?.Station(station.Index)?.DmcManual : null;
+            // 继电器状态完全按脚本走：分组结束 / 每遍序列结束都不再自动复位 IO 继电器
             IDisposable? groupLock = null;
             var groupLockKind = SharedInstrumentLockKind.None;
             string? groupLockName = null;
-            string? activeIoGroup = null;
-            void CloseActiveIoGroup(CancellationToken cleanupCt)
-            {
-                if (activeIoGroup is null) return;
-                activeIoGroup = null;
-                if (dmcManual is null || string.IsNullOrWhiteSpace(dmcManual.Port) || dmcManual.ModuleId < 0) return;
-                try { dmcManual.CloseIoRelaysToIdle(cleanupCt); }
-                catch (Exception ex) { Write("WARN", $"IO relay cleanup after test group failed: {ex.Message}", station.Index); }
-            }
             try
             {
                 foreach (var item in lists[stage])
@@ -682,10 +724,22 @@ public sealed class CycleRunner
                     ct.ThrowIfCancellationRequested();
 
                     var itemGroup = item.Group;
-                    if (activeIoGroup is not null && !string.Equals(activeIoGroup, itemGroup, StringComparison.OrdinalIgnoreCase))
-                        CloseActiveIoGroup(ct);
-                    if (DmcManualConfig.IsIoRelayTestGroup(itemGroup))
-                        activeIoGroup = itemGroup;
+                    var boundarySync = sharedBench is not null && SharedBenchCoordinator.NeedsGroupBoundarySync(syncedGroup, itemGroup);
+                    var stepSync = sharedBench is not null && SharedBenchCoordinator.NeedsStepSync(item);
+                    if (boundarySync || stepSync)
+                    {
+                        // 等其他工位前先放掉自己持有的仪器 / 分组锁，避免互相卡死
+                        groupLock?.Dispose();
+                        groupLock = null;
+                        groupLockKind = SharedInstrumentLockKind.None;
+                        groupLockName = null;
+                        if (boundarySync)
+                            await sharedBench!.PassGroupBoundaryAsync(station.Index, syncedGroup, itemGroup, ct).ConfigureAwait(false);
+                        // 同步分组里关信号源的步骤（如 FM108 末尾 RF_OFF）：等所有工位都测完再关
+                        if (stepSync)
+                            await sharedBench!.SyncAllStationsAsync(station.Index, $"{itemGroup} {item.Name}", ct).ConfigureAwait(false);
+                    }
+                    syncedGroup = itemGroup;
 
                     var requiredKind = sharedBench is not null && !station.Hub.Simulated
                         ? SharedBenchCoordinator.GetGroupLockKind(item)
@@ -731,7 +785,12 @@ public sealed class CycleRunner
                     }
                     if (result.Status == TestStatus.Aborted) ct.ThrowIfCancellationRequested();
                     var env = options.Environment?.Invoke() ?? EnvironmentReading.Missing;
-                    log.WriteRows(DateTime.Now, env, station, round, CycleSequences.FunctionName(stage), FigKeyLog.Rows(item, result));
+                    // CCU_V1.7 的 Function 列是脚本 A 列（LvdsResult / LVDS_Test / RTC ...），其他格式沿用阶段名
+                    var function = log.Format == TestDataFormat.CcuV17
+                        ? FirstNonEmpty(item.Params.GetString("src_function"), item.Group, CycleSequences.FunctionName(stage))
+                        : CycleSequences.FunctionName(stage);
+                    var stepTime = DateTime.Now;
+                    log.WriteStepResult(stepTime, env, station, round, function, item, result);
                     CountStep(counts, result.Status);
                     Log?.Invoke(new LogEntry(DateTime.Now, item.Id, TestEngine.StatusLevel(result.Status),
                         $"[{phase.Step} {CycleSequences.FunctionName(stage)}] {item.Name}: {TestEngine.StatusText(result.Status)}  {result.Message}"), station.Index);
@@ -740,15 +799,25 @@ public sealed class CycleRunner
                         throw new TestSetupException($"{station.Module}: step {stuckDesc} did not stop after cancellation and still owns the station devices; aborting to prevent concurrent device access.");
                     if (figKey is not null && (result.Status is TestStatus.Fail or TestStatus.Error) && FigKeyRun.ShouldStop(item, result))
                         throw new TestSetupException($"{station.Module} \"{item.Name}\" failed: {result.Message}");
+                    if (IsTestStop(item))
+                    {
+                        // 脚本 TestStop：该工位测试到此结束，不再跑本遍剩余步骤、后续遍数、阶段和轮次
+                        _testStopped[station.Index] = 1;
+                        Write("INFO", $"{station.Module}: TestStop reached; this station stops testing.", station.Index);
+                        return true;
+                    }
                 }
                 return true;
             }
             finally
             {
-                CloseActiveIoGroup(CancellationToken.None);
                 groupLock?.Dispose();
             }
         }
+
+        bool Stopped() => _testStopped.ContainsKey(station.Index);
+        // 已执行到 TestStop 的工位不再参与后续阶段（也不等驻留时间）
+        if (Stopped()) return (0, true);
 
         // Wait(s) 计入驻留时间
         if (phase.WaitSec > 0) await WaitUntilAsync(clock.Elapsed + TimeSpan.FromSeconds(phase.WaitSec / scale)).ConfigureAwait(false);
@@ -759,6 +828,7 @@ public sealed class CycleRunner
         var needsEntry = phase.Work ? runPrepare : lists[CycleStage.SleepEnter].Count > 0;
         if (needsEntry)
             entryComplete = await RunListAsync(entryStage).ConfigureAwait(false);
+        if (Stopped()) return (passes, true);
 
         var repeat = phase.Work ? CycleStage.Work : CycleStage.SleepRepeat;
         var needsRepeat = lists[repeat].Count > 0;
@@ -769,6 +839,7 @@ public sealed class CycleRunner
                 var passStart = clock.Elapsed;
                 if (!await RunListAsync(repeat).ConfigureAwait(false)) break;
                 passes++;
+                if (Stopped()) return (passes, true);
                 if (phase.RunOnce) break;
                 var next = clock.Elapsed + interval;
                 // 步骤和间隔都接近零时不空转

@@ -75,6 +75,7 @@ public sealed class DeviceHub : IAsyncDisposable
     public event Action<string>? ScriptCanError;
     /// <summary>脚本总线 CAN 帧收发（channel, isTx, frame）。</summary>
     public event Action<int, bool, CanFrame>? ScriptCanFrame;
+    internal event Action<int, bool, CanFrame, int?>? ScriptCanMatchedFrame;
 
     /// <summary>主动发布一条 UDS 交互记录（供仿真 node_required 等直通路径写入日志）。</summary>
     public void NotifyUdsExchange(RawExchange exchange) => UdsExchanged?.Invoke(exchange);
@@ -507,12 +508,15 @@ public sealed class DeviceHub : IAsyncDisposable
             var bus = CreateScriptCan(profile, project);
             bus.CyclicError += OnScriptCanError;
             bus.FrameTransferred += OnScriptCanFrame;
+            bus.ScriptFrameTransferred += OnScriptCanMatchedFrame;
             return ScriptCan = bus;
         }
     }
 
     private void OnScriptCanError(string message) => ScriptCanError?.Invoke(message);
     private void OnScriptCanFrame(int channel, bool isTx, CanFrame frame) => ScriptCanFrame?.Invoke(channel, isTx, frame);
+    private void OnScriptCanMatchedFrame(int channel, bool isTx, CanFrame frame, int? periodMs) =>
+        ScriptCanMatchedFrame?.Invoke(channel, isTx, frame, periodMs);
 
     private Scripts.ScriptCanBus CreateScriptCan(ProductProfile profile, TestProject project)
     {
@@ -600,6 +604,7 @@ public sealed class DeviceHub : IAsyncDisposable
         if (bus is null) return 0;
         bus.CyclicError -= OnScriptCanError;
         bus.FrameTransferred -= OnScriptCanFrame;
+        bus.ScriptFrameTransferred -= OnScriptCanMatchedFrame;
         var count = bus.StopCyclic();
         bus.Dispose();
         return count;

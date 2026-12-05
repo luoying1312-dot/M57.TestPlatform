@@ -16,13 +16,10 @@
             <DockPanel>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{loc:Tr Screen.Channel}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
-                    <ComboBox x:Name="ChannelCombo" MinWidth="140" Height="26" VerticalContentAlignment="Center"
-                              SelectedIndex="0" Margin="0,0,14,0">
-                        <ComboBoxItem Content="Dis_1 (IVI)" />
-                        <ComboBoxItem Content="Dis_2 (Cluster)" />
-                        <ComboBoxItem Content="Dis_3 (AVM/HUD)" />
-                    </ComboBox>
-                    <TextBlock Text="{loc:Tr Screen.Resolution}" VerticalAlignment="Center"
+                    <ComboBox x:Name="ChannelCombo" MinWidth="170" Height="26" VerticalContentAlignment="Center"
+                              DisplayMemberPath="DisplayName" Margin="0,0,14,0"
+                              SelectionChanged="OnChannelChanged" />
+                    <TextBlock x:Name="ResolutionText" Text="{loc:Tr Screen.Resolution}" VerticalAlignment="Center"
                                Foreground="{StaticResource MutedBrush}" />
                 </StackPanel>
                 <TextBlock x:Name="UpdateTimestamp" Text="{loc:Tr Screen.UpdatedReady}"

@@ -333,7 +333,7 @@ public partial class MainWindow : Window
         var denial = _vm.DebugEntryDenial();
         if (denial is not null)
         {
-            MessageBox.Show(this, denial, "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, denial, M57.App.Localization.Loc.T("Debug.PermissionTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -354,7 +354,7 @@ public partial class MainWindow : Window
         new UtsDisplayRelayWindow(() => _vm.ActiveDisplayRsu, () => _vm.IsRunning) { Owner = this }.Show();
 
     private void OpenScreenDisplay_Click(object sender, RoutedEventArgs e) =>
-        new UtsScreenDisplayWindow { Owner = this }.Show();
+        new UtsScreenDisplayWindow(() => _vm.AllScriptItems) { Owner = this }.Show();
 
     private void OpenNiMax_Click(object sender, RoutedEventArgs e)
     {

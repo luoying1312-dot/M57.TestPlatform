@@ -34,6 +34,17 @@ public partial class TestNodeViewModel : ObservableObject
 
     public bool HasRuntimeBadge => !string.IsNullOrEmpty(RuntimeBadge);
 
+    /// <summary>分组在原台架 TestGroup 表 Sequence 列的取值：S = 多工位轮流，P = 多工位并行；未标注时按并行显示 P。</summary>
+    public string SequenceMode
+    {
+        get
+        {
+            var definition = Definition ?? Children.FirstOrDefault(c => c.Definition is not null)?.Definition;
+            var mode = definition?.Params[M57.Core.Scripts.ScriptFormat.GroupSequenceParam]?.ToString();
+            return string.IsNullOrWhiteSpace(mode) ? "P" : mode.Trim().ToUpperInvariant();
+        }
+    }
+
     public TestNodeViewModel(NodeKind kind, string title, TestNodeViewModel? parent = null, TestItemDefinition? definition = null)
     {
         Kind = kind;

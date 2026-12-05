@@ -695,7 +695,7 @@ public partial class StationViewModel : ObservableObject
         CurrentItemId = "";
         CurrentStep = !string.IsNullOrEmpty(run.PersistenceError)
             ? M57.App.Localization.Loc.F("Status.ResultNotSaved", run.PersistenceError)
-            : run.Aborted ? "Round Aborted" : "Round Finished";
+            : M57.App.Localization.Loc.T(run.Aborted ? "Status.RoundAborted" : "Status.RoundFinished");
         Overall = run.Overall;
         if (!string.IsNullOrEmpty(run.Mis)) Mis = run.Mis;
     }

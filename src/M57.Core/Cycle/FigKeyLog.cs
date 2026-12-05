@@ -30,6 +30,12 @@ public enum TestDataFormat
 {
     Template,
     FigKey,
+    /// <summary>
+    /// 对齐原 LabVIEW CCU_V1.7 台架的测试数据目录（如 CEA2.0_CDCU_8676_DV_FCT_14V_261116_2026-12-02_200753）：
+    /// 目录和文件带脚本名前缀，Data 文件名带 DUT 序号，CANUDSudslog、Error_Log.txt，
+    /// 以及每工位 Module{N}\Module{N}_ETH_*（iperf 打流原始输出）与 Module{N}_LVDS（LVDS 采集画面）。
+    /// </summary>
+    CcuV17,
 }
 
 /// <summary>
@@ -46,6 +52,8 @@ public sealed class FigKeyLog : IDisposable
 {
     /// <summary>样例的表头原文：单位括号是半角左括号配全角右括号。</summary>
     public const string Header = "Time,Temp(℃）,Humidity(%RH),CoolingTemp.(℃）,CoolingFlow(L/min）,Module No.,DUT No.,Seq. No.,Function,Step No.,Data,Limit.Min,Limit.Max,Unit,Result";
+    /// <summary>CCU_V1.7 台架数据表头原文。</summary>
+    public const string CcuHeader = "Time,ChamberTemp.(℃）,AmbientTemp(℃）,CoolingTemp.(℃）,CoolingFlow(L/min）,Module No.,DUT No.,Seq. No.,Function,Step No.,Data,Limit.Min,Limit.Max,Unit,Result";
     public const string StampFormat = "yyyy-MM-dd_HHmmss";
 
     private const long MaxBusLogBytes = 256L * 1024 * 1024;
@@ -63,6 +71,11 @@ public sealed class FigKeyLog : IDisposable
     private readonly bool _enableCanLog;
     private readonly int _canDeviceIndex;
     private readonly Func<string, FileMode, Stream>? _streamFactory;
+    /// <summary>CCU 格式：目录 / 文件名前缀（脚本名，不含扩展名）。</summary>
+    private readonly string _namePrefix = "";
+    /// <summary>CCU 格式：6 个槽位的 DUT 序号（Info、Data 文件名与 DUT No. 列共用）。</summary>
+    private readonly string[] _slots = new string[6];
+    private StreamWriter? _errorLog;
     private CancellationTokenSource? _tdmsCts;
     private Task? _tdmsTask;
     private bool _stopped;
@@ -76,7 +89,11 @@ public sealed class FigKeyLog : IDisposable
     public string InfoPath { get; }
     public string FailPath { get; }
     public string CanLogDirectory => Path.Combine(Directory, "CANLOG");
-    public string UdsLogDirectory => Path.Combine(Directory, "CANUDSIDC_LOG");
+    public string UdsLogDirectory => Path.Combine(Directory, _format == TestDataFormat.CcuV17 ? "CANUDSudslog" : "CANUDSIDC_LOG");
+    public string ErrorLogPath => Path.Combine(Directory, "Error_Log.txt");
+    private bool IsCcu => _format == TestDataFormat.CcuV17;
+    /// <summary>CCU 格式下文件名前缀（带下划线），其他格式为空。</summary>
+    private string FilePrefix => IsCcu && _namePrefix.Length > 0 ? _namePrefix + "_" : "";
     public string TdmsDirectory => Path.Combine(Directory, "TDMS_Data");
     public string? TdmsPath => _tdms?.DataPath;
     public string? TdmsIndexPath => _tdms?.IndexPath;
@@ -108,8 +125,9 @@ public sealed class FigKeyLog : IDisposable
         IReadOnlyList<string>? slotDuts = null,
         bool enableCanLog = true,
         bool enableTdms = true,
-        int canDeviceIndex = 9)
-        : this(root, started, stations, format, slotDuts, enableCanLog, enableTdms, canDeviceIndex, streamFactory: null)
+        int canDeviceIndex = 9,
+        string? namePrefix = null)
+        : this(root, started, stations, format, slotDuts, enableCanLog, enableTdms, canDeviceIndex, streamFactory: null, namePrefix)
     {
     }
 
@@ -122,36 +140,42 @@ public sealed class FigKeyLog : IDisposable
         bool enableCanLog,
         bool enableTdms,
         int canDeviceIndex,
-        Func<string, FileMode, Stream>? streamFactory)
+        Func<string, FileMode, Stream>? streamFactory,
+        string? namePrefix = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
+        _format = format;
+        _namePrefix = format == TestDataFormat.CcuV17 ? SafeFileName(namePrefix ?? "") : "";
+        string DirName(DateTime t) => $"{FilePrefix}{t.ToString(StampFormat, CultureInfo.InvariantCulture)}";
         // 同一秒内启动两次时顺延，保证一次启动一个目录
-        while (System.IO.Directory.Exists(Path.Combine(root, started.ToString(StampFormat, CultureInfo.InvariantCulture))))
+        while (System.IO.Directory.Exists(Path.Combine(root, DirName(started))))
             started = started.AddSeconds(1);
 
         _started = started;
-        _format = format;
         _slotDuts = slotDuts;
-        _enableCanLog = format == TestDataFormat.Template && enableCanLog;
+        _enableCanLog = format is TestDataFormat.Template or TestDataFormat.CcuV17 && enableCanLog;
         _canDeviceIndex = canDeviceIndex;
         _streamFactory = streamFactory;
+        var resolved = ResolveSlotDuts(stations, slotDuts);
+        Array.Copy(resolved, _slots, _slots.Length);
 
         Stamp = started.ToString(StampFormat, CultureInfo.InvariantCulture);
-        Directory = Path.Combine(root, Stamp);
+        Directory = Path.Combine(root, DirName(started));
         System.IO.Directory.CreateDirectory(Directory);
-        InfoPath = Path.Combine(Directory, $"{Stamp}_Info.txt");
-        FailPath = Path.Combine(Directory, $"{Stamp}_Fail.csv");
+        InfoPath = Path.Combine(Directory, $"{FilePrefix}{Stamp}_Info.txt");
+        FailPath = Path.Combine(Directory, $"{FilePrefix}{Stamp}_Fail.csv");
+        var header = IsCcu ? CcuHeader : Header;
         try
         {
             _info = Open(InfoPath);
             _fail = Open(FailPath);
-            _fail.WriteLine(Header);
+            _fail.WriteLine(header);
             foreach (var station in stations)
             {
                 if (_data.ContainsKey(station.Index))
                     throw new ArgumentException($"Duplicate log station index {station.Index}.", nameof(stations));
                 var writer = _data[station.Index] = Open(DataPath(station));
-                writer.WriteLine(Header);
+                writer.WriteLine(header);
             }
 
             if (_enableCanLog)
@@ -159,6 +183,7 @@ public sealed class FigKeyLog : IDisposable
                 System.IO.Directory.CreateDirectory(CanLogDirectory);
                 System.IO.Directory.CreateDirectory(UdsLogDirectory);
             }
+            // CCU_V1.7 模板没有 TDMS 环境文件
             if (format == TestDataFormat.Template && enableTdms)
             {
                 _tdms = new TdmsLogWriter(TdmsDirectory, $"D1_TDMS_{Stamp}_Data");
@@ -177,8 +202,24 @@ public sealed class FigKeyLog : IDisposable
 
     public string DataPath(CycleStation station)
     {
+        if (IsCcu)
+            return Path.Combine(Directory, $"{FilePrefix}{station.Module}_{SafeFileName(SlotDut(station))}_{Stamp}_Data.csv");
         var tag = _format == TestDataFormat.Template ? station.Module : station.FileTag;
         return Path.Combine(Directory, $"{tag}_{Stamp}_Data.csv");
+    }
+
+    /// <summary>工位的 DUT 序号：优先取槽位 DUT 设置，没有则用工位配置，再没有用工位号。</summary>
+    private string SlotDut(CycleStation station)
+    {
+        var dut = station.Index is >= 0 and < 6 ? _slots[station.Index] : "";
+        if (string.IsNullOrWhiteSpace(dut)) dut = station.Dut?.Trim() ?? "";
+        return dut.Length > 0 ? dut : (station.Index + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static string SafeFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        return new string(name.Trim().Select(c => invalid.Contains(c) ? '_' : c).ToArray());
     }
 
     public string PlanPath => Path.Combine(Directory, $"{Stamp}_Plan.txt");
@@ -301,6 +342,21 @@ public sealed class FigKeyLog : IDisposable
             _info.WriteLine($"Power Config Path:{cyclePath}");
             _info.WriteLine();
             _info.WriteLine($"Sys.Version:{systemVersion}");
+            if (IsCcu)
+            {
+                // CCU_V1.7：Test Name 是脚本名加下划线，DUT No. 后换行逐个列出 Module{N}_{DUT}
+                _info.WriteLine($"Test Name: {(_namePrefix.Length > 0 ? _namePrefix : testName)}_");
+                _info.WriteLine("DUT No.: ");
+                for (var i = 0; i < _slots.Length; i++)
+                    _info.WriteLine($"Module{i + 1}_{_slots[i]}");
+                _info.WriteLine("_");
+                _info.WriteLine();
+                _info.WriteLine();
+                _info.WriteLine($"Test Start: {started.ToString("yyyy-MM-dd HH':'mm':'ss", CultureInfo.InvariantCulture)}");
+                _info.WriteLine();
+                _info.WriteLine();
+                return;
+            }
             _info.WriteLine($"Test Name: {testName}");
             if (_format == TestDataFormat.FigKey)
             {
@@ -355,6 +411,13 @@ public sealed class FigKeyLog : IDisposable
                 return;
             }
 
+            if (IsCcu)
+            {
+                // CCU_V1.7：每轮开始记一行 "时间-----测试-----轮次"
+                if (phaseIndex == 1)
+                    _info.WriteLine($"{time.ToString("yyyy-MM-dd HH':'mm':'ss", CultureInfo.InvariantCulture)}-----测试-----{round}");
+                return;
+            }
             var acc = phase.Lines.TryGetValue("ACC", out var accOn) && accOn ? "ON" : "OFF";
             var can = phase.Work ? "ON" : "OFF";
             var elapsedSec = (cycleElapsed ?? TimeSpan.Zero).TotalSeconds;
@@ -397,15 +460,24 @@ public sealed class FigKeyLog : IDisposable
     /// <summary>写入一步的结果；失败的行同时汇总到 Fail.csv。</summary>
     public void WriteRows(DateTime time, EnvironmentReading env, CycleStation station, int round, string function, IEnumerable<FigKeyRow> rows)
     {
-        var prefix = string.Join(",",
-            time.ToString("yy'/'MM'/'dd HH':'mm':'ss", CultureInfo.InvariantCulture),
-            Value(env.Temp), Value(env.Humidity), Value(env.CoolingTemp), Value(env.CoolingFlow),
-            station.Module, Clean(station.Dut), round.ToString(CultureInfo.InvariantCulture), Clean(function));
+        var prefix = IsCcu
+            // CCU_V1.7：行首制表符，时间带毫秒，DUT No. 为槽位 DUT 序号
+            ? "\t" + string.Join(",",
+                time.ToString("yy'/'MM'/'dd HH':'mm':'ss'.'fff", CultureInfo.InvariantCulture),
+                Value(env.Temp), Value(env.Humidity), Value(env.CoolingTemp), Value(env.CoolingFlow),
+                station.Module, Clean(SlotDut(station)), round.ToString(CultureInfo.InvariantCulture), Clean(function))
+            : string.Join(",",
+                time.ToString("yy'/'MM'/'dd HH':'mm':'ss", CultureInfo.InvariantCulture),
+                Value(env.Temp), Value(env.Humidity), Value(env.CoolingTemp), Value(env.CoolingFlow),
+                station.Module, Clean(station.Dut), round.ToString(CultureInfo.InvariantCulture), Clean(function));
         lock (_sync)
         {
             if (_syncDisposed || !_data.TryGetValue(station.Index, out var writer)) return;
             foreach (var row in rows)
             {
+                if (IsCcu && row.Result != "Fail" &&
+                    (row.Result != "Pass" || (string.IsNullOrWhiteSpace(row.Min) && string.IsNullOrWhiteSpace(row.Max))))
+                    continue;
                 var line = $"{prefix},{Clean(row.Step)},{Clean(row.Data)},{Clean(row.Min)},{Clean(row.Max)},{Clean(row.Unit)},{row.Result}";
                 writer.WriteLine(line);
                 DataRows++;
@@ -416,15 +488,132 @@ public sealed class FigKeyLog : IDisposable
         }
     }
 
+    public void WriteStepResult(DateTime time, EnvironmentReading env, CycleStation station, int round,
+        string function, TestItemDefinition item, TestResult result)
+    {
+        WriteStepArtifacts(time, station, item, result);
+        var type = item.Params.GetString("lv_type").Trim();
+        if (IsCcu && type.StartsWith("TSNS", StringComparison.OrdinalIgnoreCase)) return;
+
+        var rows = Rows(item, result);
+        if (IsCcu)
+        {
+            var command = item.Params.GetString("lv_command").Trim();
+            if (type.StartsWith("TSNR", StringComparison.OrdinalIgnoreCase) && command.Length > 0)
+            {
+                for (var i = 0; i < rows.Count; i++)
+                    rows[i] = rows[i] with { Step = command };
+            }
+            else if (rows.All(row => row.Min.Length == 0 && row.Max.Length == 0) &&
+                     result.Status is TestStatus.Pass or TestStatus.Fail &&
+                     (IsLinCheck(type) || (item.Executor == ScriptFormat.CanExecutor &&
+                         !string.IsNullOrWhiteSpace(item.Params.GetString("respond")))))
+            {
+                // CCU 台架以布尔判定记录 LIN 注册结果与 CAN 响应匹配。
+                rows = [new FigKeyRow(IsLinCheck(type) ? type : item.Name, result.Status == TestStatus.Pass ? "1" : "0",
+                    "1", "1", "bool", ResultText(result.Status))];
+            }
+        }
+        WriteRows(time, env, station, round, function, rows);
+
+        static bool IsLinCheck(string type) =>
+            type.Length == 4 && type.StartsWith("LIN", StringComparison.OrdinalIgnoreCase) && type[3] is >= '1' and <= '4';
+    }
+
+    /// <summary>RawExchange.Channel：执行器附带的 iperf3 打流原始输出（Request = 交换机上的日志文件名，Response = 全文）。</summary>
+    public const string IperfLogChannel = "IperfLog";
+
+    /// <summary>
+    /// CCU_V1.7：一步执行完后写入附带的记录——
+    /// 步骤报错写 Error_Log.txt（"时间_Module{N} 类型 命令_ 错误码"）；
+    /// 以太网打流写 Module{N}\Module{N}_{命令}\{交换机日志文件名}。其他格式为空操作。
+    /// </summary>
+    public void WriteStepArtifacts(DateTime time, CycleStation station, TestItemDefinition item, TestResult result)
+    {
+        if (!IsCcu) return;
+        var lvType = item.Params.GetString("lv_type").Trim();
+        var command = item.Params.GetString("lv_command").Trim();
+        try
+        {
+            foreach (var raw in result.Raw.Where(r => r.Channel == IperfLogChannel))
+            {
+                var tag = SafeFileName(command.Length > 0 ? command : lvType);
+                var dir = Path.Combine(Directory, station.Module, $"{station.Module}_{tag}");
+                System.IO.Directory.CreateDirectory(dir);
+                var name = SafeFileName(Path.GetFileName(raw.Request ?? ""));
+                if (name.Length == 0) name = $"{station.Module}_{time:yyyy-MM-dd_HHmmss}_{tag}.txt";
+                File.WriteAllText(Path.Combine(dir, name), (raw.Response ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n"), Gbk);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { BusLogWriteFailures++; }
+
+        if (result.Status != TestStatus.Error) return;
+        lock (_sync)
+        {
+            if (_syncDisposed) return;
+            try
+            {
+                _errorLog ??= OpenAppend(ErrorLogPath, "\r\n").Writer;
+                _errorLog.WriteLine($"{time.ToString("yyyy-MM-dd HH':'mm':'ss", CultureInfo.InvariantCulture)}_{station.Module} {Clean(lvType)} {Clean(command)}_ {ErrorCode(result.Message)}");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { BusLogWriteFailures++; }
+        }
+    }
+
+    /// <summary>保留设备错误码；缺少数字错误码时用 -1 表示未分类错误，详细诊断仍保存在执行日志。</summary>
+    internal static string ErrorCode(string? message)
+    {
+        var text = message ?? "";
+        var m = System.Text.RegularExpressions.Regex.Match(text, @"(?:\brc\s*=\s*|\bfailed\s*\(\s*|\berror\s+|\bcode\s+)(-?[0-9]+)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (m.Success) return m.Groups[1].Value;
+        return "-1";
+    }
+
+    /// <summary>
+    /// CCU_V1.7：把本次运行期间各工位 LVDS 比对采集到的画面复制到
+    /// Module{N}\Module{N}_LVDS\Module{N}_{名称}_J{卡}_CH{通道}\（名称取自脚本 LvdsStartComp，如 ABT-LvdsComp）。
+    /// 脚本里有的通道即使没有图片也建目录，与原台架一致。返回复制的图片数。
+    /// </summary>
+    public int CollectLvdsImages(IReadOnlyList<CycleStation> stations, IEnumerable<TestItemDefinition> scriptItems)
+    {
+        if (!IsCcu) return 0;
+        var labels = LvdsImageStore.FullLabelsFromScript(scriptItems);
+        if (labels.Count == 0) return 0;
+        var copied = 0;
+        foreach (var station in stations)
+        foreach (var ((card, channel), label) in labels)
+        {
+            try
+            {
+                var target = Path.Combine(Directory, station.Module, $"{station.Module}_LVDS",
+                    $"{station.Module}_{SafeFileName(label)}_J{card + 1}_CH{channel}");
+                System.IO.Directory.CreateDirectory(target);
+                foreach (var image in LvdsImageStore.ImagesSince(station.Index, card, channel, _started))
+                {
+                    var dest = Path.Combine(target, Path.GetFileName(image));
+                    if (File.Exists(dest)) continue;
+                    File.Copy(image, dest);
+                    copied++;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { BusLogWriteFailures++; }
+        }
+        return copied;
+    }
+
     /// <summary>写入一条脚本 CAN 帧到 <c>CANLOG\Module{N}-CAN{ch}-{yyMMdd}.txt</c>；跨天或超 256MB 自动滚动分卷。</summary>
     public void WriteCanFrame(CycleStation station, int channel, bool isTx, CanFrame frame, DateTime? timestamp = null)
+        => WriteCanFrame(station, channel, isTx, frame, timestamp, periodMs: null);
+
+    private void WriteCanFrame(CycleStation station, int channel, bool isTx, CanFrame frame, DateTime? timestamp, int? periodMs)
     {
         if (!_enableCanLog) return;
         var time = timestamp ?? DateTime.Now;
         var dateTag = time.ToString("yyMMdd", CultureInfo.InvariantCulture);
         var bytesText = string.Join("\t", frame.Data.Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
         var dir = isTx ? "TX" : "RX";
-        var line = $"{time.ToString("yyyy-MM-dd HH':'mm':'ss.fff", CultureInfo.InvariantCulture)}   {dir}: 0x{frame.Id:X}:{bytesText}";
+        var suffix = periodMs is int ms ? FormattableString.Invariant($"_CYC_{ms}ms") : "";
+        var line = $"{time.ToString("yyyy-MM-dd HH':'mm':'ss.fff", CultureInfo.InvariantCulture)}   {dir}: 0x{frame.Id:X}:{bytesText}{suffix}";
         lock (_canSync)
         {
             if (_disposed) return;
@@ -502,7 +691,10 @@ public sealed class FigKeyLog : IDisposable
                         try { entry.Writer.Dispose(); } catch { }
                     }
                     var stamp = _started.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
-                    var baseName = $"device{_canDeviceIndex}_channel{station.Index}_IDC_LOG{station.Module}_{stamp}";
+                    // CCU_V1.7：device{2N}_channel0_udslogModule{N}_...（每工位一张 CAN 卡，诊断在 0 通道）
+                    var baseName = IsCcu
+                        ? $"device{2 * (station.Index + 1)}_channel0_udslog{station.Module}_{stamp}"
+                        : $"device{_canDeviceIndex}_channel{station.Index}_IDC_LOG{station.Module}_{stamp}";
                     var (writer, part, bytes) = OpenBusLogPart(
                         UdsLogDirectory,
                         $"{baseName}_*.log",
@@ -522,7 +714,9 @@ public sealed class FigKeyLog : IDisposable
                 }
                 if (rxBytes.Length > 0)
                 {
-                    var l = FormatUdsLogLine(rxTime, "RX", rxId, rxBytes, padByte: 0x55);
+                    var l = IsCcu && exchange.RxCanData is { Length: > 0 } frame
+                        ? FormatUdsFrame(rxTime, "RX", rxId, frame)
+                        : FormatUdsLogLine(rxTime, "RX", rxId, rxBytes, padByte: IsCcu ? (byte)0xCC : (byte)0x55);
                     entry.Writer.WriteLine(l);
                     entry.Bytes += l.Length + 1;
                 }
@@ -546,23 +740,26 @@ public sealed class FigKeyLog : IDisposable
     private static string FormatUdsLogLine(DateTime time, string dir, uint canId, byte[] payload, byte padByte)
     {
         byte[] frameBytes;
-        int len;
+
         if (payload.Length <= 7)
         {
-            // ISO-TP 单帧：第 0 字节为数据长度 PCI，后续补足 8 字节（TX 填 0x00，RX 填 0x55）
+            // 没有线上的完整帧时，按输出格式重建短 ISO-TP 帧。
             frameBytes = new byte[8];
             Array.Fill(frameBytes, padByte);
             frameBytes[0] = (byte)payload.Length;
             Array.Copy(payload, 0, frameBytes, 1, payload.Length);
-            len = 8;
         }
         else
         {
             frameBytes = payload;
-            len = payload.Length;
         }
-        var hex = string.Join(" ", frameBytes.Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
-        return $"{time.ToString("yyyy-MM-dd HH':'mm':'ss.fff", CultureInfo.InvariantCulture)} {dir} 0X{canId:X} {len} {hex} ";
+        return FormatUdsFrame(time, dir, canId, frameBytes);
+    }
+
+    private static string FormatUdsFrame(DateTime time, string dir, uint canId, byte[] frame)
+    {
+        var hex = string.Join(" ", frame.Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
+        return $"{time.ToString("yyyy-MM-dd HH':'mm':'ss.fff", CultureInfo.InvariantCulture)} {dir} 0X{canId:X} {frame.Length} {hex} ";
     }
 
     private static byte[] TryParseHexBytes(string? text)
@@ -599,9 +796,19 @@ public sealed class FigKeyLog : IDisposable
             var st = station;
             void OnCan(int ch, bool isTx, CanFrame frame) => WriteCanFrame(st, ch, isTx, frame);
             void OnUds(RawExchange ex) => WriteUdsExchange(st, ex, fallbackTxId, fallbackRxId);
-            st.Hub.ScriptCanFrame += OnCan;
+            void OnScriptCan(int ch, bool isTx, CanFrame frame, int? periodMs) =>
+                WriteCanFrame(st, ch, isTx, frame, timestamp: null, periodMs);
+            if (IsCcu)
+            {
+                st.Hub.ScriptCanMatchedFrame += OnScriptCan;
+                unsubscribers.Add(() => st.Hub.ScriptCanMatchedFrame -= OnScriptCan);
+            }
+            else
+            {
+                st.Hub.ScriptCanFrame += OnCan;
+                unsubscribers.Add(() => st.Hub.ScriptCanFrame -= OnCan);
+            }
             st.Hub.UdsExchanged += OnUds;
-            unsubscribers.Add(() => st.Hub.ScriptCanFrame -= OnCan);
             unsubscribers.Add(() => st.Hub.UdsExchanged -= OnUds);
         }
         return new ActionDisposable(() =>
@@ -783,6 +990,8 @@ public sealed class FigKeyLog : IDisposable
                 catch (Exception ex) { errors.Add(ex); }
                 try { _fail?.Dispose(); }
                 catch (Exception ex) { errors.Add(ex); }
+                try { _errorLog?.Dispose(); }
+                catch (Exception ex) { errors.Add(ex); }
                 foreach (var w in _data.Values)
                 {
                     try { w.Dispose(); }
@@ -881,7 +1090,7 @@ public sealed class NonCycleLogSession : IDisposable
             if (_closing || _logDisposed) return;
             if (!_stationsByIndex.TryGetValue(stationIndex, out var station)) return;
             var function = !string.IsNullOrWhiteSpace(item.Group) ? item.Group : item.Category.ToString();
-            _log.WriteRows(DateTime.Now, env, station, round, function, FigKeyLog.Rows(item, result));
+            _log.WriteStepResult(DateTime.Now, env, station, round, function, item, result);
         }
     }
 

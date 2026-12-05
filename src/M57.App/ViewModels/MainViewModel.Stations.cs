@@ -38,7 +38,7 @@ public partial class MainViewModel
     public ObservableCollection<StationMatrixRow> StationMatrix { get; } = new();
     [ObservableProperty] private StationViewModel? _selectedStation;
     [ObservableProperty] private string _stationSummary = "";
-    [ObservableProperty] private string _selectedMatrixCellDetail = "Click a station cell in the matrix for details; double-click to jump to Test Results for measurements and raw frames";
+    [ObservableProperty] private string _selectedMatrixCellDetail = M57.App.Localization.Loc.T("Matrix.DetailHint");
 
     internal M57.Core.Comm.Rsu.LxiRsuClient ActiveDisplayRsu =>
         IsDv ? (StationHub(SelectedStation)?.Rsu ?? _stationManager?.Stations.FirstOrDefault()?.Hub.Rsu ?? Hub.Rsu) : Hub.Rsu;
@@ -254,8 +254,8 @@ public partial class MainViewModel
             });
         }
         SelectedMatrixCellDetail = steps.Count > 0
-            ? "Click a station cell in the matrix for details; double-click to jump to Test Results for measurements and raw frames"
-            : (IsDv ? "No DV / PV test steps checked" : "Single-station EE / EMC script active; load a DV / PV script to display the 6-station parallel comparison matrix");
+            ? M57.App.Localization.Loc.T("Matrix.DetailHint")
+            : M57.App.Localization.Loc.T(IsDv ? "Matrix.NoDvSteps" : "Matrix.SingleStationActive");
     }
 
     public void SelectMatrixCell(StationStepCell? cell)
@@ -406,7 +406,7 @@ public partial class MainViewModel
                 if (s.Overall == "Running")
                 {
                     s.Overall = ct.IsCancellationRequested ? "ABORT" : "ERROR";
-                    s.CurrentStep = ct.IsCancellationRequested ? "Round Aborted" : "Round Error";
+                    s.CurrentStep = ct.IsCancellationRequested ? M57.App.Localization.Loc.T("Status.RoundAborted") : M57.App.Localization.Loc.T("Status.RoundError");
                 }
                 SyncStationState(s);
             }
