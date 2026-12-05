@@ -37,12 +37,12 @@
             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{loc:Tr Relay.StationSlot}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
                 <ComboBox x:Name="SlotCombo" MinWidth="128" Margin="0,0,12,0" SelectedIndex="0">
-                    <ComboBoxItem Content="Slot 1 (DUT1)" />
-                    <ComboBoxItem Content="Slot 2 (DUT2)" />
-                    <ComboBoxItem Content="Slot 3 (DUT3)" />
-                    <ComboBoxItem Content="Slot 4 (DUT4)" />
-                    <ComboBoxItem Content="Slot 5 (DUT5)" />
-                    <ComboBoxItem Content="Slot 6 (DUT6)" />
+                    <ComboBoxItem Content="{loc:Tr Relay.Slot1}" />
+                    <ComboBoxItem Content="{loc:Tr Relay.Slot2}" />
+                    <ComboBoxItem Content="{loc:Tr Relay.Slot3}" />
+                    <ComboBoxItem Content="{loc:Tr Relay.Slot4}" />
+                    <ComboBoxItem Content="{loc:Tr Relay.Slot5}" />
+                    <ComboBoxItem Content="{loc:Tr Relay.Slot6}" />
                 </ComboBox>
 
                 <TextBlock Text="{loc:Tr Relay.QuickSwitch}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
@@ -64,12 +64,12 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{loc:Tr Relay.Col.Signal}" Binding="{Binding Signal}" Width="165"
                                     ElementStyle="{StaticResource CellText}" FontFamily="Consolas, Microsoft YaHei UI" />
-                <DataGridTextColumn Header="Slot 1 (DUT1)" Binding="{Binding Slot1}" Width="*" ElementStyle="{StaticResource CellText}" />
-                <DataGridTextColumn Header="Slot 2 (DUT2)" Binding="{Binding Slot2}" Width="*" ElementStyle="{StaticResource CellText}" />
-                <DataGridTextColumn Header="Slot 3 (DUT3)" Binding="{Binding Slot3}" Width="*" ElementStyle="{StaticResource CellText}" />
-                <DataGridTextColumn Header="Slot 4 (DUT4)" Binding="{Binding Slot4}" Width="*" ElementStyle="{StaticResource CellText}" />
-                <DataGridTextColumn Header="Slot 5 (DUT5)" Binding="{Binding Slot5}" Width="*" ElementStyle="{StaticResource CellText}" />
-                <DataGridTextColumn Header="Slot 6 (DUT6)" Binding="{Binding Slot6}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="{loc:Tr Relay.Slot1}" Binding="{Binding Slot1}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="{loc:Tr Relay.Slot2}" Binding="{Binding Slot2}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="{loc:Tr Relay.Slot3}" Binding="{Binding Slot3}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="{loc:Tr Relay.Slot4}" Binding="{Binding Slot4}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="{loc:Tr Relay.Slot5}" Binding="{Binding Slot5}" Width="*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="{loc:Tr Relay.Slot6}" Binding="{Binding Slot6}" Width="*" ElementStyle="{StaticResource CellText}" />
             </DataGrid.Columns>
         </DataGrid>
 

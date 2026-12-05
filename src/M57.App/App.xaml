@@ -31,7 +31,67 @@
         <SolidColorBrush x:Key="Ui.Brush.PassSurface" Color="#E5F3EB" />
         <SolidColorBrush x:Key="Ui.Brush.WarnSurface" Color="#FFF1D8" />
         <SolidColorBrush x:Key="Ui.Brush.FailSurface" Color="#FCE8EA" />
+
+        <!-- 状态色单一来源：文字、徽标底色和指示灯都用上面的 Pass/Fail/Warn/Run 与下面的 Idle。
+             对白底：Pass 5.9、Fail 6.2、Warn 6.4、Run 6.5、Idle 3.7（仅用于图形和粗体徽标）、TextTertiary 4.8。 -->
+        <SolidColorBrush x:Key="IdleBrush" Color="#7B8594" />
+        <SolidColorBrush x:Key="Ui.Brush.TextTertiary" Color="#64748B" />
+        <SolidColorBrush x:Key="Ui.Brush.PassBorder" Color="#B5D5C2" />
+        <SolidColorBrush x:Key="Ui.Brush.FailBorder" Color="#E6B5B5" />
+        <SolidColorBrush x:Key="Ui.Brush.WarnBorder" Color="#DFC892" />
+        <SolidColorBrush x:Key="Ui.Brush.RunSurface" Color="#EAF2FC" />
+        <SolidColorBrush x:Key="Ui.Brush.RunBorder" Color="#A9CCF5" />
+        <SolidColorBrush x:Key="Ui.Brush.NeutralSurface" Color="#EEF2F6" />
+        <!-- 沿用 LabVIEW Main.vi 的当前项亮黄，只用于“正在执行的分组/测试项”。 -->
+        <SolidColorBrush x:Key="Ui.Brush.CurrentItem" Color="#FFE600" />
+        <SolidColorBrush x:Key="Ui.Brush.MultiSelect" Color="#D6E9FF" />
+        <SolidColorBrush x:Key="Ui.Brush.OnStatusMuted" Color="#E8F1FC" />
+        <SolidColorBrush x:Key="Ui.Brush.LedGlyph" Color="#1F2937" />
+        <SolidColorBrush x:Key="Ui.Brush.LedGloss" Color="#AAFFFFFF" />
+        <FontFamily x:Key="Ui.Font.Symbol">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <FontFamily x:Key="Ui.Font.Mono">Consolas, Microsoft YaHei UI</FontFamily>
         <CornerRadius x:Key="Ui.Radius.Control">5</CornerRadius>
+
+        <local:StatusGlyphConverter x:Key="Ui.Converter.StatusGlyph" />
+        <local:ResultTextConverter x:Key="Ui.Converter.ResultText" />
+
+        <!-- 状态图标：颜色之外再用形状区分（✓ 通过、✕ 失败、▶ 运行、! 警告、○ 未执行）。 -->
+        <Style x:Key="Ui.StatusGlyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Ui.Font.Symbol}" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Width" Value="12" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- 连接指示灯：在线为实心绿点，离线为空心红圈，不只靠颜色。Tag 绑定在线状态。 -->
+        <Style x:Key="Ui.ConnectionDot" TargetType="Ellipse">
+            <Setter Property="Width" Value="7" />
+            <Setter Property="Height" Value="7" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Fill" Value="Transparent" />
+            <Setter Property="Stroke" Value="{StaticResource FailBrush}" />
+            <Setter Property="StrokeThickness" Value="1.4" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Fill" Value="{StaticResource PassBrush}" />
+                    <Setter Property="Stroke" Value="{StaticResource PassBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- 带工位启用状态的连接灯：工位停用时统一显示灰色空心圈。 -->
+        <Style x:Key="Ui.StationConnectionDot" TargetType="Ellipse" BasedOn="{StaticResource Ui.ConnectionDot}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Fill" Value="{StaticResource PassBrush}" />
+                    <Setter Property="Stroke" Value="{StaticResource PassBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Enabled}" Value="False">
+                    <Setter Property="Fill" Value="Transparent" />
+                    <Setter Property="Stroke" Value="{StaticResource IdleBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
 
         <Style TargetType="Window">
             <Setter Property="FontFamily" Value="Microsoft YaHei UI" />

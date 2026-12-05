@@ -452,14 +452,14 @@
                             <StackPanel Grid.Row="1" Margin="0,0,0,10">
                                 <TextBlock Text="{loc:Tr Cfg.PowerFile}" Style="{StaticResource FieldLabelStyle}" FontWeight="SemiBold" />
                                 <DockPanel>
-                                    <Button Content="▾" ToolTip="Quick-pick built-in Test Power script" Click="OnQuickPickPowerScript"
+                                    <Button Content="▾" ToolTip="{loc:Tr Cfg.Tip.QuickPickPower}" Click="OnQuickPickPowerScript"
                                             DockPanel.Dock="Right" Style="{StaticResource CfgCompactButton}" Width="26" Padding="0" Margin="4,0,0,0" VerticalAlignment="Center" />
-                                    <Button Content="📂" ToolTip="Select Power Config script (.xlsx, e.g. 5P-8397.xlsx)" Click="OnBrowsePowerScript"
+                                    <Button Content="📂" ToolTip="{loc:Tr Cfg.Tip.BrowsePower}" Click="OnBrowsePowerScript"
                                             DockPanel.Dock="Right" Style="{StaticResource CfgCompactButton}" Width="30" Padding="0" Margin="4,0,0,0" VerticalAlignment="Center" />
                                     <TextBox x:Name="PowerScriptPathBox" Style="{StaticResource ReadOnlyPathBox}" Height="40" TextWrapping="Wrap"
                                              VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
                                              Padding="6,4" FontSize="10.5"
-                                             ToolTip="Right-click to clear current Power Config script">
+                                             ToolTip="{loc:Tr Cfg.Tip.ClearPower}">
                                         <TextBox.ContextMenu>
                                             <ContextMenu>
                                                 <MenuItem Header="{loc:Tr Cfg.ClearPowerScript}" Click="OnClearPowerScript" />
@@ -601,27 +601,27 @@
                                         <Border Style="{StaticResource InnerSubCard}" Padding="10" Margin="0,0,0,14">
                                             <UniformGrid Columns="3" Rows="2">
                                                 <StackPanel Margin="6,5" HorizontalAlignment="Center">
-                                                    <TextBlock Text="MOD.1" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                                                    <TextBlock Text="Module 1" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                                                     <ToggleButton Style="{StaticResource ModLedToggleStyle}" IsChecked="{Binding Stations[0].Enabled}" />
                                                 </StackPanel>
                                                 <StackPanel Margin="6,5" HorizontalAlignment="Center">
-                                                    <TextBlock Text="MOD.2" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                                                    <TextBlock Text="Module 2" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                                                     <ToggleButton Style="{StaticResource ModLedToggleStyle}" IsChecked="{Binding Stations[1].Enabled}" />
                                                 </StackPanel>
                                                 <StackPanel Margin="6,5" HorizontalAlignment="Center">
-                                                    <TextBlock Text="MOD.3" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                                                    <TextBlock Text="Module 3" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                                                     <ToggleButton Style="{StaticResource ModLedToggleStyle}" IsChecked="{Binding Stations[2].Enabled}" />
                                                 </StackPanel>
                                                 <StackPanel Margin="6,5" HorizontalAlignment="Center">
-                                                    <TextBlock Text="MOD.4" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                                                    <TextBlock Text="Module 4" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                                                     <ToggleButton Style="{StaticResource ModLedToggleStyle}" IsChecked="{Binding Stations[3].Enabled}" />
                                                 </StackPanel>
                                                 <StackPanel Margin="6,5" HorizontalAlignment="Center">
-                                                    <TextBlock Text="MOD.5" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                                                    <TextBlock Text="Module 5" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                                                     <ToggleButton Style="{StaticResource ModLedToggleStyle}" IsChecked="{Binding Stations[4].Enabled}" />
                                                 </StackPanel>
                                                 <StackPanel Margin="6,5" HorizontalAlignment="Center">
-                                                    <TextBlock Text="MOD.6" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                                                    <TextBlock Text="Module 6" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource FieldLabelBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                                                     <ToggleButton Style="{StaticResource ModLedToggleStyle}" IsChecked="{Binding Stations[5].Enabled}" />
                                                 </StackPanel>
                                             </UniformGrid>
@@ -642,17 +642,17 @@
                                                 <RowDefinition Height="30" />
                                                 <RowDefinition Height="30" />
                                             </Grid.RowDefinitions>
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Module_1" Style="{StaticResource GridFieldLabelStyle}" />
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Module 1" Style="{StaticResource GridFieldLabelStyle}" />
                                             <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Project.Uts.DutInfos[0]}" />
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Module_2" Style="{StaticResource GridFieldLabelStyle}" />
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Module 2" Style="{StaticResource GridFieldLabelStyle}" />
                                             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Project.Uts.DutInfos[1]}" />
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Module_3" Style="{StaticResource GridFieldLabelStyle}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Module 3" Style="{StaticResource GridFieldLabelStyle}" />
                                             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Project.Uts.DutInfos[2]}" />
-                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Module_4" Style="{StaticResource GridFieldLabelStyle}" />
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Module 4" Style="{StaticResource GridFieldLabelStyle}" />
                                             <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Project.Uts.DutInfos[3]}" />
-                                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Module_5" Style="{StaticResource GridFieldLabelStyle}" />
+                                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Module 5" Style="{StaticResource GridFieldLabelStyle}" />
                                             <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Project.Uts.DutInfos[4]}" />
-                                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Module_6" Style="{StaticResource GridFieldLabelStyle}" />
+                                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Module 6" Style="{StaticResource GridFieldLabelStyle}" />
                                             <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Project.Uts.DutInfos[5]}" />
                                         </Grid>
                                     </StackPanel>
@@ -679,7 +679,7 @@
                                             <TextBlock Text="{loc:Tr Cfg.NoSpecialChars}" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" />
                                         </WrapPanel>
                                         <DockPanel Margin="0,0,0,14">
-                                            <Button Content="📂" ToolTip="Select test data and report output directory" Click="OnBrowseReportDir"
+                                            <Button Content="📂" ToolTip="{loc:Tr Cfg.Tip.BrowseReportDir}" Click="OnBrowseReportDir"
                                                     DockPanel.Dock="Right" Style="{StaticResource CfgCompactButton}" Width="32" Height="28" Padding="0" Margin="6,0,0,0" VerticalAlignment="Center" />
                                             <TextBox Text="{Binding ReportDirectory, UpdateSourceTrigger=PropertyChanged}"
                                                      Height="44" TextWrapping="Wrap" VerticalContentAlignment="Top"
@@ -762,15 +762,15 @@
                                     <UniformGrid Columns="2" Margin="0,0,0,10">
                                         <StackPanel Margin="0,0,8,0">
                                             <TextBlock Text="{loc:Tr Cfg.Sys.Ocp}" Style="{StaticResource FieldLabelStyle}"
-                                                       ToolTip="Bench metadata record only; not sent to power supply protection settings" />
+                                                       ToolTip="{loc:Tr Cfg.Tip.BenchRecordOnly}" />
                                             <TextBox Text="{Binding Project.Uts.OcpAmps}" FontFamily="Consolas"
-                                                     ToolTip="Bench metadata record only; does not modify instrument protection" />
+                                                     ToolTip="{loc:Tr Cfg.Tip.BenchRecordOnlyShort}" />
                                         </StackPanel>
                                         <StackPanel Margin="8,0,0,0">
                                             <TextBlock Text="{loc:Tr Cfg.Sys.Ovp}" Style="{StaticResource FieldLabelStyle}"
-                                                       ToolTip="Bench metadata record only; not sent to power supply protection settings" />
+                                                       ToolTip="{loc:Tr Cfg.Tip.BenchRecordOnly}" />
                                             <TextBox Text="{Binding Project.Uts.OvpVolts}" FontFamily="Consolas"
-                                                     ToolTip="Bench metadata record only; does not modify instrument protection" />
+                                                     ToolTip="{loc:Tr Cfg.Tip.BenchRecordOnlyShort}" />
                                         </StackPanel>
                                     </UniformGrid>
 
@@ -819,10 +819,10 @@
                                             <ToggleButton DockPanel.Dock="Right" Style="{StaticResource LabViewRoundLedStyle}"
                                                           IsChecked="{Binding Project.Uts.SaveCanLog}"
                                                           VerticalAlignment="Center"
-                                                          ToolTip="Enable saving CAN log (SaveCANLOG)" />
+                                                          ToolTip="{loc:Tr Cfg.Tip.SaveCanLog}" />
                                             <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                                                <TextBlock Text="CANLOG Recording" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" FontSize="12" />
-                                                <TextBlock Text="Enable or disable CAN bus logging" Style="{StaticResource HintTextStyle}" />
+                                                <TextBlock Text="{loc:Tr Cfg.Sys.CanLogRecording}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" FontSize="12" />
+                                                <TextBlock Text="{loc:Tr Cfg.Sys.CanLogDesc}" Style="{StaticResource HintTextStyle}" />
                                             </StackPanel>
                                         </DockPanel>
                                     </Border>
@@ -838,11 +838,11 @@
 
                                 <UniformGrid Columns="2" Margin="0,0,0,14">
                                     <StackPanel Margin="0,0,8,0">
-                                        <TextBlock Text="ETH1 Switch 1000M IP" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBlock Text="{loc:Tr Cfg.Sys.Eth1SwitchIp}" Style="{StaticResource FieldLabelStyle}" />
                                         <TextBox Text="{Binding Project.Uts.Eth1SwitchIp}" FontFamily="Consolas" />
                                     </StackPanel>
                                     <StackPanel Margin="8,0,0,0">
-                                        <TextBlock Text="ETH2 Switch 1000M IP" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBlock Text="{loc:Tr Cfg.Sys.Eth2SwitchIp}" Style="{StaticResource FieldLabelStyle}" />
                                         <TextBox Text="{Binding Project.Uts.Eth2SwitchIp}" FontFamily="Consolas" />
                                     </StackPanel>
                                 </UniformGrid>
@@ -921,11 +921,11 @@
 
                                     <UniformGrid Columns="2">
                                         <StackPanel Margin="0,0,8,0">
-                                            <TextBlock Text="Ping Target IP" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBlock Text="{loc:Tr Cfg.Sys.PingTargetIp}" Style="{StaticResource FieldLabelStyle}" />
                                             <TextBox Text="{Binding Project.Uts.PingTargetIp}" FontFamily="Consolas" />
                                         </StackPanel>
                                         <StackPanel Margin="8,0,0,0">
-                                            <TextBlock Text="Iperf Target IP" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBlock Text="{loc:Tr Cfg.Sys.IperfTargetIp}" Style="{StaticResource FieldLabelStyle}" />
                                             <TextBox Text="{Binding Project.Uts.IperfTargetIp}" FontFamily="Consolas" />
                                         </StackPanel>
                                     </UniformGrid>
@@ -1128,12 +1128,12 @@
 
                     <!-- 底部折叠的 DoIP / CAN 底层诊断参数 -->
                     <Border Grid.Row="1" Style="{StaticResource SectionCard}" Margin="0,10,0,0" Padding="14,8">
-                        <Expander Header="DoIP / CAN Low-Level Diagnostics (DiagConfig)" IsExpanded="False"
+                        <Expander Header="{loc:Tr Cfg.Can.DiagExpander}" IsExpanded="False"
                                   FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}">
                             <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
                                 <UniformGrid Columns="4" Margin="0,8,0,2">
                                     <StackPanel Margin="4">
-                                        <TextBlock Text="Transport" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
+                                        <TextBlock Text="{loc:Tr Cfg.Can.Transport}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
                                         <ComboBox x:Name="TransportCombo" Height="24">
                                             <ComboBoxItem Content="DoIP" />
                                             <ComboBoxItem Content="DoCAN" />
@@ -1144,35 +1144,35 @@
                                         <TextBox x:Name="DiagEcuIpBox" Height="24" FontFamily="Consolas" />
                                     </StackPanel>
                                     <StackPanel Margin="4">
-                                        <TextBlock Text="Port / VLAN" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
+                                        <TextBlock Text="{loc:Tr Cfg.Can.PortVlan}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
                                         <UniformGrid Columns="2">
                                             <TextBox x:Name="DiagPortBox" Height="24" Margin="0,0,4,0" />
                                             <TextBox x:Name="VlanIdBox" Height="24" />
                                         </UniformGrid>
                                     </StackPanel>
                                     <StackPanel Margin="4">
-                                        <TextBlock Text="DoIP Ver / Boot(s)" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
+                                        <TextBlock Text="{loc:Tr Cfg.Can.DoipVerBoot}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
                                         <UniformGrid Columns="2">
                                             <TextBox x:Name="DoipVerBox" Height="24" Margin="0,0,4,0" />
                                             <TextBox x:Name="BootTimeoutBox" Height="24" />
                                         </UniformGrid>
                                     </StackPanel>
                                     <StackPanel Margin="4">
-                                        <TextBlock Text="Source / Target" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
+                                        <TextBlock Text="{loc:Tr Cfg.Can.SourceTarget}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
                                         <UniformGrid Columns="2">
                                             <TextBox x:Name="DoipSourceBox" Height="24" FontFamily="Consolas" Margin="0,0,4,0" />
                                             <TextBox x:Name="DoipTargetBox" Height="24" FontFamily="Consolas" />
                                         </UniformGrid>
                                     </StackPanel>
                                     <StackPanel Margin="4">
-                                        <TextBlock Text="Func / SeedSub" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
+                                        <TextBlock Text="{loc:Tr Cfg.Can.FuncSeedSub}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
                                         <UniformGrid Columns="2">
                                             <TextBox x:Name="DoipFuncBox" Height="24" FontFamily="Consolas" Margin="0,0,4,0" />
                                             <TextBox x:Name="SeedSubFuncBox" Height="24" FontFamily="Consolas" />
                                         </UniformGrid>
                                     </StackPanel>
                                     <StackPanel Margin="4">
-                                        <TextBlock Text="Req / Res / Func ID" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
+                                        <TextBlock Text="{loc:Tr Cfg.Can.ReqResFuncId}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
                                         <UniformGrid Columns="3">
                                             <TextBox x:Name="CanReqIdBox" Height="24" FontFamily="Consolas" Margin="0,0,3,0" />
                                             <TextBox x:Name="CanResIdBox" Height="24" FontFamily="Consolas" Margin="0,0,3,0" />
@@ -1189,14 +1189,14 @@
                                         </UniformGrid>
                                     </StackPanel>
                                     <StackPanel Margin="4">
-                                        <TextBlock Text="DTC Mask / FaultId" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
+                                        <TextBlock Text="{loc:Tr Cfg.Can.DtcMaskFaultId}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
                                         <UniformGrid Columns="2">
                                             <TextBox x:Name="DtcMaskBox" Height="24" FontFamily="Consolas" Margin="0,0,4,0" />
                                             <TextBox x:Name="FaultRoutineBox" Height="24" FontFamily="Consolas" />
                                         </UniformGrid>
                                     </StackPanel>
                                     <StackPanel Margin="4">
-                                        <TextBlock Text="Arb / Data Bitrate" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
+                                        <TextBlock Text="{loc:Tr Cfg.Can.ArbDataBitrate}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
                                         <UniformGrid Columns="2">
                                             <TextBox x:Name="CanBitrateBox" Height="24" Margin="0,0,4,0" />
                                             <TextBox x:Name="CanDataBitrateBox" Height="24" />
@@ -1207,7 +1207,7 @@
                                         <TextBox Text="{Binding Project.Uts.FibexDbcPath}" Height="24" />
                                     </StackPanel>
                                     <StackPanel Margin="4">
-                                        <TextBlock Text="Allowed DTCs" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
+                                        <TextBlock Text="{loc:Tr Cfg.Proj.AllowedDtc}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource FieldLabelBrush}" Margin="0,0,0,2" />
                                         <TextBox Text="{Binding AllowedDtcText}" Height="24" FontFamily="Consolas" />
                                     </StackPanel>
                                 </UniformGrid>
@@ -1392,13 +1392,13 @@
                                         <WrapPanel Grid.Column="0" VerticalAlignment="Center">
                                             <ComboBox x:Name="DiscoveredVisaCombo" MinWidth="200" Width="280" Height="26" FontSize="11.5" IsEditable="True"
                                                       FontFamily="Consolas" VerticalContentAlignment="Center" Margin="0,2,6,2"
-                                                      ToolTip="Discovered VISA / COM resources; select from dropdown or enter manually" />
+                                                      ToolTip="{loc:Tr Cfg.Inst.DiscoveredTip}" />
                                             <Button Content="{loc:Tr Common.Scan}" Click="OnScanNiMaxResources" Style="{StaticResource CfgCompactButton}" Margin="0,2,4,2" />
                                             <Button Content="{loc:Tr Common.Apply}" Click="OnApplyDiscoveredResource" Style="{StaticResource CfgCompactButton}" Margin="0,2,0,2" />
                                             <Border Width="1" Height="18" Background="{StaticResource BorderBrush}" Margin="10,4" />
                                             <Button x:Name="ProbeNiMaxBtn" Content="{loc:Tr NiMax.ProbeIdn}" Click="OnProbeNiMaxInstruments"
                                                     Style="{StaticResource CfgCompactAccentButton}" Margin="0,2,0,2"
-                                                    ToolTip="Probe selected instrument (or all enabled instruments if none selected)" />
+                                                    ToolTip="{loc:Tr Cfg.Inst.ProbeTip}" />
                                             <Border Width="1" Height="18" Background="{StaticResource BorderBrush}" Margin="10,4" />
                                             <Button Content="{loc:Tr Common.AddPlus}" Click="OnAddNiMaxInstrument" Style="{StaticResource CfgCompactButton}" Margin="0,2,4,2" />
                                             <Button Content="{loc:Tr Common.Delete}" Click="OnRemoveNiMaxInstrument" Style="{StaticResource CfgCompactButton}" Margin="0,2,6,2" />
@@ -1422,7 +1422,7 @@
                                             <DataGridTextColumn Header="{loc:Tr NiMax.Col.VisaAddr}" Binding="{Binding VisaResource, UpdateSourceTrigger=PropertyChanged}" Width="240" FontFamily="Consolas" />
                                             <DataGridTextColumn Header="{loc:Tr NiMax.Col.ChSlot}" Binding="{Binding ChannelOrSlot, UpdateSourceTrigger=PropertyChanged}" Width="90" />
                                             <DataGridTextColumn Header="{loc:Tr NiMax.Col.Model}" Binding="{Binding Model, UpdateSourceTrigger=PropertyChanged}" Width="145" />
-                                            <DataGridTextColumn Header="{loc:Tr NiMax.Col.ProbeStatus}" Binding="{Binding StatusText}" IsReadOnly="True" Width="*" />
+                                            <DataGridTextColumn Header="{loc:Tr NiMax.Col.ProbeStatus}" Binding="{Binding StatusText, Converter={StaticResource Ui.Converter.ResultText}}" IsReadOnly="True" Width="*" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </Grid>
@@ -1549,12 +1549,12 @@
                                                         <RowDefinition Height="30" />
                                                     </Grid.RowDefinitions>
                                                     <TextBlock Text="{loc:Tr Cfg.Proj.PowerAddr}" Style="{StaticResource GridFieldLabelStyle}"
-                                                               ToolTip="Supports IP:Port (default 5025), standard VISA resource names, or VISA:Alias from NI-MAX." />
+                                                               ToolTip="{loc:Tr Cfg.Proj.PowerAddrTip}" />
                                                     <TextBox Grid.Column="1" Text="{Binding PowerSupplyAddress, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
                                                     <TextBlock Grid.Row="1" Text="{loc:Tr Cfg.Proj.PowerCurrQuery}" Style="{StaticResource GridFieldLabelStyle}" />
                                                     <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PowerSupplyReadCurrentCommand, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
                                                     <TextBlock Grid.Row="2" Text="{loc:Tr Cfg.Proj.PowerVoltQuery}" Style="{StaticResource GridFieldLabelStyle}"
-                                                               ToolTip="Reads the output voltage shown in the Manual window. Leave empty if the supply cannot report it." />
+                                                               ToolTip="{loc:Tr Cfg.Proj.PowerVoltQueryTip}" />
                                                     <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding PowerSupplyReadVoltageCommand, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
                                                     <TextBlock Grid.Row="3" Text="{loc:Tr Cfg.Proj.DmmAddr}" Style="{StaticResource GridFieldLabelStyle}" />
                                                     <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding MeterAddress, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
@@ -1588,7 +1588,7 @@
                                                     <TextBlock Grid.Row="2" Text="{loc:Tr Cfg.Proj.0322}" Style="{StaticResource GridFieldLabelStyle}" />
                                                     <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Master0322, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
                                                     <TextBlock Grid.Row="3" Text="{loc:Tr Cfg.Proj.AllowedDtc}" Style="{StaticResource GridFieldLabelStyle}" />
-                                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding AllowedDtcText, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas" ToolTip="Comma-separated list of allowed DTCs" />
+                                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding AllowedDtcText, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas" ToolTip="{loc:Tr Cfg.Proj.AllowedDtcTip}" />
                                                 </Grid>
                                                 <TextBlock Text="{loc:Tr Cfg.Proj.VersionNote}" Style="{StaticResource HintTextStyle}" Margin="0,6,0,0" />
                                             </StackPanel>
@@ -1799,7 +1799,7 @@
                                     </DockPanel>
 
                                     <TextBlock Text="{loc:Tr Cfg.Proj.PowerDmmAddr}" Style="{StaticResource FieldLabelStyle}" FontWeight="SemiBold"
-                                               ToolTip="Supports IP:Port (default 5025), standard VISA resource names (e.g. USB0::...::INSTR, TCPIP0::...::INSTR), or VISA:Alias from NI-MAX (requires local VISA runtime). When shared between Power and DMM, uses a single serialized access lock." />
+                                               ToolTip="{loc:Tr Cfg.Proj.PowerDmmAddrTip}" />
                                     <UniformGrid Columns="2">
                                         <TextBox Text="{Binding PowerSupplyAddress}" FontFamily="Consolas" Margin="0,0,8,0"
                                                  ToolTip="{loc:Tr Cfg.Proj.PowerAddr}" />

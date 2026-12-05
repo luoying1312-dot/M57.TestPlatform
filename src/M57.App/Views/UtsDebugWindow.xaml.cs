@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using M57.App.Localization;
 using M57.App.ViewModels;
 using M57.Core.Engine;
 using M57.Core.Models;
@@ -63,7 +64,7 @@ public partial class UtsDebugWindow : Window
 
         var idx = stationIndex ?? (vm.IsDv ? vm.SelectedStation?.Index ?? 0 : 0);
         TargetModuleCombo.SelectedIndex = Math.Clamp(idx, 0, Math.Max(0, TargetModuleCombo.Items.Count - 1));
-        Title = $"Debug Test (Module {StationIndex + 1})";
+        Title = Loc.F("Debug.TitleModule", StationIndex + 1);
 
         ReloadScriptItems();
         UpdateRunStateBanner();
@@ -73,7 +74,7 @@ public partial class UtsDebugWindow : Window
     }
 
     private int? CurrentStationIndex => _vm.IsDv ? StationIndex : null;
-    private string TargetLabel => $"Module{StationIndex + 1}";
+    private string TargetLabel => $"Module {StationIndex + 1}";
 
     private void ReloadScriptItems()
     {
@@ -113,19 +114,19 @@ public partial class UtsDebugWindow : Window
         {
             RunStateBadge.Background = (System.Windows.Media.Brush)FindResource("AccentLightBrush");
             RunStateText.Foreground = (System.Windows.Media.Brush)FindResource("WarnBrush");
-            RunStateText.Text = $"{TargetLabel} · Paused for Single-Station Debug (others running normally)";
+            RunStateText.Text = Loc.F("Debug.StatePaused", TargetLabel);
         }
         else if (running)
         {
             RunStateBadge.Background = (System.Windows.Media.Brush)FindResource("AccentLightBrush");
             RunStateText.Foreground = (System.Windows.Media.Brush)FindResource("RunBrush");
-            RunStateText.Text = $"{TargetLabel} · Running (click Start to pause this station for Debug)";
+            RunStateText.Text = Loc.F("Debug.StateRunning", TargetLabel);
         }
         else
         {
             RunStateBadge.Background = (System.Windows.Media.Brush)FindResource("PanelBrush");
             RunStateText.Foreground = (System.Windows.Media.Brush)FindResource("MutedBrush");
-            RunStateText.Text = $"{TargetLabel} · Standby Ready";
+            RunStateText.Text = Loc.F("Debug.StateStandby", TargetLabel);
         }
         CurrentModuleText.Text = TargetLabel;
     }
@@ -157,7 +158,7 @@ public partial class UtsDebugWindow : Window
     private void OnTargetModuleChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_initializing) return;
-        Title = $"Debug Test (Module {StationIndex + 1})";
+        Title = Loc.F("Debug.TitleModule", StationIndex + 1);
         UpdateRunStateBanner();
     }
 
@@ -171,11 +172,11 @@ public partial class UtsDebugWindow : Window
             if (!string.IsNullOrWhiteSpace(path) && System.IO.File.Exists(path))
                 await _vm.LoadScriptAsync(path, remember: false);
             ReloadScriptItems();
-            CurrentStepText.Text = $"Refreshed ({_stepItems.Count} steps)";
+            CurrentStepText.Text = Loc.F("Debug.Refreshed", _stepItems.Count);
         }
         catch (Exception ex)
         {
-            CurrentStepText.Text = "Refresh failed: " + ex.Message;
+            CurrentStepText.Text = Loc.F("Debug.RefreshFailed", ex.Message);
         }
         finally
         {
@@ -188,7 +189,7 @@ public partial class UtsDebugWindow : Window
         if (_isStarting || _sessionStarted || _isExecuting || _windowClosed) return;
         if (_vm.IsCycleRunning)
         {
-            CurrentStepText.Text = "Cycle test is running; single-station Debug is blocked.";
+            CurrentStepText.Text = Loc.T("Debug.CycleBlocked");
             return;
         }
 
@@ -197,7 +198,7 @@ public partial class UtsDebugWindow : Window
         _startCts?.Dispose();
         _startCts = new CancellationTokenSource();
         var startCt = _startCts.Token;
-        CurrentStepText.Text = "Entering Debug...";
+        CurrentStepText.Text = Loc.T("Debug.Entering");
         UpdateControlStates();
         DebugEntry entry = default;
         try
@@ -206,7 +207,7 @@ public partial class UtsDebugWindow : Window
             if (!string.IsNullOrEmpty(entry.DenialReason) || entry.Session is null)
             {
                 CurrentStepText.Text = string.IsNullOrEmpty(entry.DenialReason)
-                    ? "Debug was not started."
+                    ? Loc.T("Debug.NotStarted")
                     : entry.DenialReason;
                 return;
             }
@@ -216,25 +217,25 @@ public partial class UtsDebugWindow : Window
             {
                 var released = await ReleaseDebugOwnershipAsync();
                 if (!released && !_windowClosed)
-                    CurrentStepText.Text = "Debug start was cancelled, but the station is still held: " + CurrentStepText.Text;
+                    CurrentStepText.Text = Loc.F("Debug.StartCanceledHeld", CurrentStepText.Text);
                 return;
             }
             _sessionStarted = true;
-            CurrentStepText.Text = _pausedByThisWindow ? "Station paused · Ready to send" : "Single-station Debug active · Ready to send";
+            CurrentStepText.Text = _pausedByThisWindow ? Loc.T("Debug.PausedReady") : Loc.T("Debug.ActiveReady");
         }
         catch (OperationCanceledException)
         {
             _sessionStarted = false;
             if (_debugSession is not null)
                 await ReleaseDebugOwnershipAsync();
-            if (!_windowClosed) CurrentStepText.Text = "Debug start cancelled";
+            if (!_windowClosed) CurrentStepText.Text = Loc.T("Debug.StartCanceled");
         }
         catch (Exception ex)
         {
             _sessionStarted = false;
             if (_debugSession is not null)
                 await ReleaseDebugOwnershipAsync();
-            if (!_windowClosed) CurrentStepText.Text = "Failed to start Debug: " + ex.Message;
+            if (!_windowClosed) CurrentStepText.Text = Loc.F("Debug.StartFailed", ex.Message);
         }
         finally
         {
@@ -254,7 +255,7 @@ public partial class UtsDebugWindow : Window
         UpdateControlStates();
         var released = await ReleaseDebugOwnershipAsync();
         if (_windowClosed) return;
-        CurrentStepText.Text = released ? "Debug stopped" : CurrentStepText.Text;
+        CurrentStepText.Text = released ? Loc.T("Debug.Stopped") : CurrentStepText.Text;
         UpdateControlStates();
     }
 
@@ -275,7 +276,7 @@ public partial class UtsDebugWindow : Window
         }
         catch (Exception ex)
         {
-            CurrentStepText.Text = "Debug release failed: " + ex.GetType().Name + ": " + ex.Message;
+            CurrentStepText.Text = Loc.F("Debug.ReleaseFailed", ex.GetType().Name, ex.Message);
             return false;
         }
 
@@ -321,7 +322,7 @@ public partial class UtsDebugWindow : Window
 
         if (targets.Count == 0)
         {
-            CurrentStepText.Text = "Select at least one test item first";
+            CurrentStepText.Text = Loc.T("Debug.SelectItemFirst");
             return;
         }
 
@@ -342,12 +343,12 @@ public partial class UtsDebugWindow : Window
         {
             if (string.IsNullOrWhiteSpace(customCmd))
             {
-                CurrentStepText.Text = "Command cannot be empty";
+                CurrentStepText.Text = Loc.T("Debug.CommandEmpty");
                 return;
             }
             if (!string.IsNullOrWhiteSpace(respOverride))
             {
-                CurrentStepText.Text = "Direct send does not support Response check; clear Response for direct send, or select a UDS script step";
+                CurrentStepText.Text = Loc.T("Debug.DirectNoResponse");
                 return;
             }
             _isExecuting = true;
@@ -355,7 +356,7 @@ public partial class UtsDebugWindow : Window
             try
             {
                 CurrentModuleText.Text = TargetLabel;
-                CurrentFunctionText.Text = string.IsNullOrWhiteSpace(typeText) ? "Direct" : typeText;
+                CurrentFunctionText.Text = string.IsNullOrWhiteSpace(typeText) ? Loc.T("Debug.Direct") : typeText;
                 CurrentStepText.Text = string.IsNullOrWhiteSpace(DebugStepNoBox.Text) ? customCmd : DebugStepNoBox.Text;
 
                 var sent = await _vm.RunDebugSessionTransmitAsync(
@@ -370,11 +371,11 @@ public partial class UtsDebugWindow : Window
                     Result = outcome.Ok ? "Pass" : "Fail",
                 });
                 if (_displayRows.Count > 0) DisplayTableGrid.ScrollIntoView(_displayRows[^1]);
-                CurrentStepText.Text = outcome.Ok ? "Direct send done" : "Direct send error";
+                CurrentStepText.Text = outcome.Ok ? Loc.T("Debug.DirectDone") : Loc.T("Debug.DirectError");
             }
             catch (Exception ex)
             {
-                CurrentStepText.Text = "Direct send failed: " + ex.Message;
+                CurrentStepText.Text = Loc.F("Debug.DirectFailed", ex.Message);
             }
             finally
             {
@@ -396,19 +397,19 @@ public partial class UtsDebugWindow : Window
 
         if (typeChanged)
         {
-            CurrentStepText.Text = $"Changing step type '{selected.Type}' to '{typeText}' is not supported; clear Type for direct send";
+            CurrentStepText.Text = Loc.F("Debug.TypeChangeUnsupported", selected.Type, typeText);
             return;
         }
 
         if (selected.Definition.Executor != ScriptFormat.UdsExecutor)
         {
-            CurrentStepText.Text = $"Overriding request/response for executor '{selected.Definition.Executor}' is not supported";
+            CurrentStepText.Text = Loc.F("Debug.OverrideUnsupported", selected.Definition.Executor);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(customCmd))
         {
-            CurrentStepText.Text = "Command cannot be empty";
+            CurrentStepText.Text = Loc.T("Debug.CommandEmpty");
             return;
         }
 
@@ -465,7 +466,7 @@ public partial class UtsDebugWindow : Window
                 _cycleCounter++;
                 if (_debugSession is null)
                 {
-                    CurrentStepText.Text = "Debug session is not active.";
+                    CurrentStepText.Text = Loc.T("Debug.SessionInactive");
                     return;
                 }
                 var res = await _vm.RunDebugSessionStepAsync(_debugSession, step.Definition, CurrentStationIndex, ct);
@@ -480,11 +481,11 @@ public partial class UtsDebugWindow : Window
         }
         catch (OperationCanceledException)
         {
-            if (!_windowClosed) CurrentStepText.Text = "Aborted";
+            if (!_windowClosed) CurrentStepText.Text = Loc.T("Debug.Aborted");
         }
         catch (Exception ex)
         {
-            if (!_windowClosed) CurrentStepText.Text = "Execution failed: " + ex.Message;
+            if (!_windowClosed) CurrentStepText.Text = Loc.F("Debug.ExecFailed", ex.Message);
         }
     }
 
@@ -533,13 +534,13 @@ public partial class UtsDebugWindow : Window
     }
 
     private async void OnSaveClick(object sender, RoutedEventArgs e) =>
-        await SaveDisplayArchiveAsync(() => ManualDebugHelper.SelectDisplayCsvPath(this, $"Debug_{TargetLabel}"));
+        await SaveDisplayArchiveAsync(() => ManualDebugHelper.SelectDisplayCsvPath(this, $"Debug_Module{StationIndex + 1}"));
 
     private async Task SaveDisplayArchiveAsync(Func<string?> selectPath)
     {
         if (_displayArchiveError is { } archiveError)
         {
-            CurrentStepText.Text = "Debug result archive is incomplete: " + archiveError;
+            CurrentStepText.Text = Loc.F("Debug.ArchiveIncomplete", archiveError);
             return;
         }
         if (Interlocked.Exchange(ref _displaySaveBusy, 1) != 0) return;
@@ -561,12 +562,12 @@ public partial class UtsDebugWindow : Window
 
             await save;
             if (!_windowClosed)
-                CurrentStepText.Text = $"Saved: {Path.GetFileName(path)}";
+                CurrentStepText.Text = Loc.F("Debug.SavedFile", Path.GetFileName(path));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
         {
             if (!_windowClosed)
-                CurrentStepText.Text = "Save failed: " + error.Message;
+                CurrentStepText.Text = Loc.F("Debug.SaveFailed", error.Message);
         }
         finally
         {
@@ -755,12 +756,12 @@ public partial class UtsDebugWindow : Window
             {
                 var finished = await Task.WhenAny(save, Task.Delay(DebugReleaseDeadline));
                 if (!ReferenceEquals(finished, save))
-                    saveError = $"Display save was still running when the {DebugReleaseDeadline.TotalSeconds:0.###}s close deadline expired.";
+                    saveError = Loc.F("Debug.CloseSaveTimeout", $"{DebugReleaseDeadline.TotalSeconds:0.###}");
             }
         }
         catch (Exception ex)
         {
-            saveError = "Display save failed: " + ex.GetType().Name + ": " + ex.Message;
+            saveError = Loc.F("Debug.CloseSaveFailed", ex.GetType().Name, ex.Message);
         }
 
         var released = false;
@@ -770,7 +771,7 @@ public partial class UtsDebugWindow : Window
         }
         catch (Exception ex)
         {
-            CurrentStepText.Text = "Debug close failed: " + ex.GetType().Name + ": " + ex.Message;
+            CurrentStepText.Text = Loc.F("Debug.CloseFailed", ex.GetType().Name, ex.Message);
         }
 
         if (!released || !string.IsNullOrEmpty(saveError))
@@ -800,7 +801,7 @@ public partial class UtsDebugWindow : Window
         {
             StepListGrid.SelectedIndex = 1;
             PopulateDebugEditor(_stepItems[1]);
-            CurrentStepText.Text = $"Ready: {_stepItems[1].StepNo}";
+            CurrentStepText.Text = Loc.F("Debug.ReadyStep", _stepItems[1].StepNo);
         }
         await Task.Delay(80);
     }

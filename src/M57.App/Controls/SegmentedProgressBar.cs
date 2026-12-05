@@ -4,9 +4,31 @@ using System.Windows.Media;
 
 namespace M57.App.Controls;
 
-/// <summary>经典 LabVIEW 凹陷分段蓝色进度条，严格复刻 UTS CCU _8397 Main.vi 中的 Elapsed Time 进度条外观。</summary>
+/// <summary>
+/// 已用时长进度条。原为复刻 LabVIEW Main.vi 的凹陷分段渐变样式，现改为扁平连续进度条：
+/// 浅色圆角轨道 + 单色填充，颜色取自 App.xaml 的运行色。类名和属性保持不变，XAML 无需改动。
+/// </summary>
 public sealed class SegmentedProgressBar : Control
 {
+    private const double BarThickness = 8.0;
+
+    /// <summary>扁平样式下绘制连续进度条。</summary>
+    private void RenderFlat(DrawingContext dc, double w, double h)
+    {
+        var barH = Math.Min(BarThickness, h);
+        var top = (h - barH) / 2;
+        var radius = barH / 2;
+        dc.DrawRoundedRectangle(FlatTrack, null, new Rect(0, top, w, barH), radius, radius);
+
+        var max = Maximum > 0 ? Maximum : 100.0;
+        var ratio = Math.Clamp(Value / max, 0.0, 1.0);
+        if (ratio <= 0) return;
+        var fillW = Math.Max(barH, w * ratio);
+        dc.DrawRoundedRectangle(Palette.Running, null, new Rect(0, top, fillW, barH), radius, radius);
+    }
+
+    private static readonly Brush FlatTrack = Frozen(0xE1, 0xE8, 0xF0);
+
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
         nameof(Value), typeof(double), typeof(SegmentedProgressBar),
         new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -83,6 +105,12 @@ public sealed class SegmentedProgressBar : Control
         var h = ActualHeight;
         if (w <= 4 || h <= 4) return;
 
+        RenderFlat(dc, w, h);
+    }
+
+    /// <summary>旧版 LabVIEW 分段渐变样式，保留供需要时切回（当前未使用）。</summary>
+    private void RenderSegmented(DrawingContext dc, double w, double h)
+    {
         // 外框凹陷斜角（上左深灰，下右亮白，内部浅灰底）
         dc.DrawRectangle(TrackBg, null, new Rect(0, 0, w, h));
         dc.DrawLine(BevelDarkPen, new Point(0.5, 0.5), new Point(w - 0.5, 0.5));

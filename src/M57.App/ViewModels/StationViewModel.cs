@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
+using M57.App.Localization;
 using M57.Core.Models;
 
 namespace M57.App.ViewModels;
@@ -46,41 +47,36 @@ public partial class StationStepCell : ObservableObject
     public bool HasValueSummary => ValueSummary.Length > 0;
 
     /// <summary>状态标签文本（不含耗时，避免挤压实测结果值列宽）。</summary>
-    public string StatusBadge => !Enabled ? "OFF" : Status switch
+    /// <remarks>PASS / FAIL / WARN / ERROR 是判定代码，与报告一致不翻译；其余状态词按界面语言显示。</remarks>
+    public string StatusBadge => !Enabled ? Loc.T("Status.Off") : StatusWord(Status);
+
+    /// <summary>左侧实测结果值展示文案：有实测值显示实测值，运行前/禁用显示占位。</summary>
+    public string DisplayValueText => !Enabled ? Loc.T("Status.Disabled")
+        : HasValueSummary ? ValueSummary
+        : Status == TestStatus.Running ? Loc.T("Status.TestingValue")
+        : "—";
+
+    public string DisplayLabel => !Enabled ? Loc.T("Status.Disabled")
+        : Status == TestStatus.Pass && DurationText.Length > 0 ? $"PASS · {DurationText}"
+        : StatusWord(Status);
+
+    private static string StatusWord(TestStatus status) => status switch
     {
         TestStatus.Pass => "PASS",
         TestStatus.Fail => "FAIL",
         TestStatus.Error => "ERROR",
         TestStatus.Warn => "WARN",
-        TestStatus.Running => "RUN",
-        TestStatus.Skipped => "SKIP",
-        TestStatus.Aborted => "STOP",
-        _ => "IDLE",
-    };
-
-    /// <summary>左侧实测结果值展示文案：有实测值显示实测值，运行前/禁用显示占位。</summary>
-    public string DisplayValueText => !Enabled ? "Disabled"
-        : HasValueSummary ? ValueSummary
-        : Status == TestStatus.Running ? "Testing..."
-        : "—";
-
-    public string DisplayLabel => !Enabled ? "Disabled" : Status switch
-    {
-        TestStatus.Pass => DurationText.Length > 0 ? $"PASS · {DurationText}" : "PASS",
-        TestStatus.Fail => "FAIL",
-        TestStatus.Error => "ERROR",
-        TestStatus.Warn => "WARN",
-        TestStatus.Running => "RUN",
-        TestStatus.Skipped => "SKIP",
-        TestStatus.Aborted => "STOP",
-        _ => "IDLE",
+        TestStatus.Running => Loc.T("Status.Run"),
+        TestStatus.Skipped => Loc.T("Status.Skip"),
+        TestStatus.Aborted => Loc.T("Status.Stop"),
+        _ => Loc.T("Status.Idle"),
     };
 
     public string CellToolTip =>
-        $"{StationName} · {ItemId} {ItemName}\nStatus: {DisplayLabel}" +
-        (ValueSummary.Length > 0 ? $"\nResult: {ValueSummary}" : "") +
-        (DetailSummary.Length > 0 ? $"\nMeasured: {DetailSummary}" : "") +
-        (Message.Length > 0 && !string.Equals(Message, DetailSummary, StringComparison.Ordinal) ? $"\nNote: {Message}" : "");
+        $"{StationName} · {ItemId} {ItemName}\n" + Loc.F("Cell.Tip.Status", DisplayLabel) +
+        (ValueSummary.Length > 0 ? "\n" + Loc.F("Cell.Tip.Result", ValueSummary) : "") +
+        (DetailSummary.Length > 0 ? "\n" + Loc.F("Cell.Tip.Measured", DetailSummary) : "") +
+        (Message.Length > 0 && !string.Equals(Message, DetailSummary, StringComparison.Ordinal) ? "\n" + Loc.F("Cell.Tip.Note", Message) : "");
 }
 
 /// <summary>Module 页签明细表中的单条测量跟踪行（首列序号 + UTS CCU 15 列，其中 Seq. No. 显示当前轮次）。</summary>
@@ -322,22 +318,25 @@ public partial class StationViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(DutConnectionToolTip))] private string _ethT1P6Endpoint = "192.168.246.202";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(DutConnectionToolTip))] private string _ethTxEndpoint = "172.20.20.33";
 
-    public string DutLabel => $"DUT{Index + 1}";
+    /// <summary>界面上的统一名称：Module 1..6（原 DUT1 / Station 1 / 工位 1 三种叫法合并为一种）。</summary>
+    public string ModuleLabel => $"Module {Index + 1}";
+    public string DutLabel => ModuleLabel;
     public int EthOnlineCount => (EthT1P5Online ? 1 : 0) + (EthT1P6Online ? 1 : 0) + (EthTxOnline ? 1 : 0);
-    public string EcuConnectionText => EcuConnected ? "ECU Connected" : "ECU Disconnected";
-    public string AgentConnectionText => AgentConnected ? "Agent Connected" : "Agent Disconnected";
+    public string EcuConnectionText => Loc.T(EcuConnected ? "Conn.EcuConnected" : "Conn.EcuDisconnected");
+    public string AgentConnectionText => Loc.T(AgentConnected ? "Conn.AgentConnected" : "Conn.AgentDisconnected");
     public string DutConnectionToolTip =>
-        $"{DutLabel}{(Enabled ? "" : " (Disabled)")} · " +
-        $"T1-1 ({EthT1P5Endpoint}): {(EthT1P5Online ? "Online" : "Offline")} | " +
-        $"T1-2 ({EthT1P6Endpoint}): {(EthT1P6Online ? "Online" : "Offline")} | " +
-        $"TX ({EthTxEndpoint}): {(EthTxOnline ? "Online" : "Offline")}";
+        $"{DutLabel}{(Enabled ? "" : $" ({Loc.T("Status.Disabled")})")} · " +
+        $"T1-1 ({EthT1P5Endpoint}): {OnlineWord(EthT1P5Online)} | " +
+        $"T1-2 ({EthT1P6Endpoint}): {OnlineWord(EthT1P6Online)} | " +
+        $"TX ({EthTxEndpoint}): {OnlineWord(EthTxOnline)}";
+    private static string OnlineWord(bool online) => Loc.T(online ? "Conn.Online" : "Conn.Offline");
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ModuleTabStatus))] private bool _isBusy;
     [ObservableProperty] private string _currentStep = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ModuleTabStatus))] private int _done;
     [ObservableProperty] private int _total = 1;
     [ObservableProperty] private double _batchPercent;
     [ObservableProperty] private string _batchPercentText = "0%";
-    [ObservableProperty] private string _batchProgressText = "Idle";
+    [ObservableProperty] private string _batchProgressText = Loc.T("Status.IdleText");
     [ObservableProperty] private string _mis = "—";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(OverallLabel), nameof(ModuleTabStatus))]
@@ -376,7 +375,17 @@ public partial class StationViewModel : ObservableObject
         }
     }
 
-    public string DisplayName => Name;
+    /// <summary>
+    /// 显示名：默认名（空或 “Station N”）统一显示为 “Module N”；用户自定义过的名称原样显示。
+    /// 存储的 Name 不改，报告、绑定和旧工程文件仍按原值工作。
+    /// </summary>
+    public string DisplayName => IsDefaultStationName(Name) ? ModuleLabel : Name;
+
+    private static bool IsDefaultStationName(string? name) =>
+        string.IsNullOrWhiteSpace(name) || DefaultStationNameRegex().IsMatch(name.Trim());
+
+    [GeneratedRegex(@"^(Station|DUT|Module|工位)\s*_?\d+$", RegexOptions.IgnoreCase)]
+    private static partial Regex DefaultStationNameRegex();
     public string OverallLabel => Overall;
 
     public bool Enabled
@@ -456,7 +465,7 @@ public partial class StationViewModel : ObservableObject
         Total = sequence.Count;
         BatchPercent = 0;
         BatchPercentText = "0%";
-        BatchProgressText = "Idle";
+        BatchProgressText = Loc.T("Status.IdleText");
         StepCells.Clear();
         _cellById.Clear();
         foreach (var item in sequence)
@@ -495,7 +504,7 @@ public partial class StationViewModel : ObservableObject
         LatestCoolingTemp = null;
         LatestCoolingFlow = null;
         IsBusy = false;
-        CurrentStep = "Idle";
+        CurrentStep = Loc.T("Status.IdleText");
         Done = 0;
         Mis = "—";
         Overall = "—";
@@ -534,13 +543,13 @@ public partial class StationViewModel : ObservableObject
     public void OnStarted()
     {
         IsBusy = true;
-        CurrentStep = "Waiting for step";
+        CurrentStep = Loc.T("Status.WaitingStep");
         Overall = "Running";
     }
 
     public void OnItemStarted(TestItemDefinition item)
     {
-        CurrentStep = $"Step {Math.Min(Done + 1, Total)} / {Total} · {item.Name}";
+        CurrentStep = Loc.F("Status.StepOfTotal", Math.Min(Done + 1, Total), Total, item.Name);
         MarkStepRunning(item);
     }
 

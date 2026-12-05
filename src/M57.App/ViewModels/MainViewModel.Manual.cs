@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using M57.App.Localization;
 using M57.Core.Bench;
 using M57.Core.Comm.Can;
 using M57.Core.Comm.Instruments;
@@ -197,7 +198,7 @@ public partial class MainViewModel
         var addr = (_bench.Power.RelayAddress ?? "").Trim();
         if (string.IsNullOrEmpty(addr))
         {
-            hint = "Relay address (power.relayAddress) is not configured in bench.json";
+            hint = Loc.T("Manual.Api.RelayNotConfigured");
             return null;
         }
         if (_hwRelays is null || !string.Equals(_hwRelaysAddr, addr, StringComparison.OrdinalIgnoreCase))
@@ -206,7 +207,7 @@ public partial class MainViewModel
             _hwRelays = new CommandRelayBoard(_bench.Power);
             _hwRelaysAddr = addr;
         }
-        hint = $"HW Relay {addr}";
+        hint = Loc.F("Manual.Api.HwRelay", addr);
         return _hwRelays;
     }
 
@@ -228,17 +229,17 @@ public partial class MainViewModel
     {
         if (!CanDebugStation(stationIndex, out var reason)) return new(false, reason);
         if (SelectedProfile is not { } profile || ResolveManualHub(stationIndex) is not { } hub)
-            return new(false, "Device connection is not ready.");
+            return new(false, Loc.T("Script.Debug.HubNotReady"));
         try
         {
             var project = BuildManualProject(stationIndex);
             await RunOnDebugStationAsync(stationIndex, () => Task.Run(() => hub.ConnectEcuAsync(profile, project)));
             OnUi(() => SyncManualStationState(stationIndex));
-            return new(true, $"ECU Connected: {hub.EcuEndpoint}");
+            return new(true, Loc.F("Manual.Api.EcuConnected", hub.EcuEndpoint));
         }
         catch (Exception e)
         {
-            return new(false, "ECU connection failed: " + e.Message);
+            return new(false, Loc.F("Manual.Api.EcuConnectFailed", e.Message));
         }
     }
 
@@ -248,16 +249,16 @@ public partial class MainViewModel
     public async Task<ManualOpResult> ManualDisconnectEcuResultAsync(int? stationIndex = null, CancellationToken ct = default)
     {
         if (!CanDebugStation(stationIndex, out var reason)) return new(false, reason);
-        if (ResolveManualHub(stationIndex) is not { } hub) return new(false, "Device connection is not ready.");
+        if (ResolveManualHub(stationIndex) is not { } hub) return new(false, Loc.T("Script.Debug.HubNotReady"));
         try
         {
             await RunOnDebugStationAsync(stationIndex, () => Task.Run(hub.DisconnectEcuAsync, ct), ct).WaitAsync(ct);
             OnUi(() => SyncManualStationState(stationIndex));
-            return new(true, "ECU Disconnected.");
+            return new(true, Loc.T("Manual.Api.EcuDisconnected"));
         }
         catch (Exception e) when (!ct.IsCancellationRequested)
         {
-            return new(false, "ECU disconnect failed: " + e.Message);
+            return new(false, Loc.F("Manual.Api.EcuDisconnectFailed", e.Message));
         }
     }
 
@@ -268,18 +269,18 @@ public partial class MainViewModel
     {
         if (!CanDebugStation(stationIndex, out var reason)) return new(false, reason);
         if (SelectedProfile is not { } profile || ResolveManualHub(stationIndex) is not { } hub)
-            return new(false, "Device connection is not ready.");
+            return new(false, Loc.T("Script.Debug.HubNotReady"));
         if (hub.Station is not null)
-            return new(false, "Board Agent is not used in DV/PV multi-station mode; debug via DoIP/CAN.");
+            return new(false, Loc.T("Manual.Api.AgentNotUsedInDv"));
         try
         {
             var project = BuildManualProject(stationIndex);
             await RunOnDebugStationAsync(stationIndex, () => Task.Run(() => hub.ConnectAgentAsync(profile, project)));
-            return new(true, $"Agent Connected: {hub.AgentEndpoint}");
+            return new(true, Loc.F("Manual.Api.AgentConnected", hub.AgentEndpoint));
         }
         catch (Exception e)
         {
-            return new(false, "Agent connection failed: " + e.Message);
+            return new(false, Loc.F("Manual.Api.AgentConnectFailed", e.Message));
         }
     }
 
@@ -290,12 +291,12 @@ public partial class MainViewModel
         CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        if (IsRunning) return new(false, "Test is running; stop the test before operating the power supply.");
-        if (ResolveManualHub(stationIndex) is not { } hub) return new(false, "Device hub is not ready.");
+        if (IsRunning) return new(false, Loc.T("Manual.Api.StopTestPower"));
+        if (ResolveManualHub(stationIndex) is not { } hub) return new(false, Loc.T("Script.Debug.HubNotReady"));
         hub.ConfigureInstruments(Project.Instruments, Project.Tooling);
         var (psu, _) = ResolveBenchInstruments(hub);
         if (psu is null)
-            return new(false, "Programmable power supply is not configured (configure and enable power address in Config / Project Settings).");
+            return new(false, Loc.T("Manual.Api.PowerNotConfigured"));
 
         try
         {
@@ -309,12 +310,12 @@ public partial class MainViewModel
             {
                 await Task.Run(() => psu.SetOutputAsync(false, ct), ct);
             }
-            return new(true, $"Power command sent: {(outputOn ? $"ON @ {volts:0.00} V" : "OFF")}");
+            return new(true, outputOn ? Loc.F("Manual.Api.PowerCmdOn", volts) : Loc.T("Manual.Api.PowerCmdOff"));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception e)
         {
-            return new(false, "Power operation failed: " + e.Message);
+            return new(false, Loc.F("Manual.Api.PowerOpFailed", e.Message));
         }
     }
 
@@ -324,18 +325,18 @@ public partial class MainViewModel
     public async Task<ManualOpResult> ManualSetRelayResultAsync(string line, bool on, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        if (IsRunning) return new(false, "Test is running; stop the test before operating relays.");
+        if (IsRunning) return new(false, Loc.T("Manual.Api.StopTestRelay"));
         var board = ResolveRelayBoard(out var hint);
-        if (board is null) return new(false, $"Relay [{line}] is not ready ({hint})");
+        if (board is null) return new(false, Loc.F("Manual.Api.RelayNotReady", line, hint));
         try
         {
             await Task.Run(() => board.SetAsync(line, on, ct), ct);
-            return new(true, $"Relay [{line}] -> {(on ? "Closed (ON)" : "Open (OFF)")} ({hint})");
+            return new(true, Loc.F(on ? "Manual.Api.RelayClosed" : "Manual.Api.RelayOpen", line, hint));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception e)
         {
-            return new(false, $"Relay [{line}] operation failed: {e.Message}");
+            return new(false, Loc.F("Manual.Api.RelayOpFailed", line, e.Message));
         }
     }
 
@@ -355,7 +356,7 @@ public partial class MainViewModel
     {
         var hub = ResolveManualHub(stationIndex);
         if (hub is null)
-            return new(false, "", false, "", null, null, null, false, "Device is not initialized", "Device is not initialized");
+            return new(false, "", false, "", null, null, null, false, Loc.T("Manual.Api.DeviceNotInit"), Loc.T("Manual.Api.DeviceNotInit"));
 
         if (hub.PowerSupply is null && Project.Instruments.Enabled)
             hub.ConfigureInstruments(Project.Instruments, Project.Tooling);
@@ -385,9 +386,9 @@ public partial class MainViewModel
                         : stIdx + Project.Tooling.CollectorDutChannel;
                     // 绑定的通道超出采集器范围时不能退到最后一路：那是别的工位或空通道的电流
                     if (baseChannel < 0 || baseChannel >= list.Count)
-                        notes.Add($"Current input {baseChannel + 1} is out of range ({list.Count} collector inputs available). Check the station's collector channel binding.");
+                        notes.Add(Loc.F("Manual.Api.CurrOutOfRange", baseChannel + 1, list.Count));
                     else if (double.IsNaN(list[baseChannel]))
-                        notes.Add($"Current input {baseChannel + 1} returned an invalid marker. The sensor may be disconnected or the input disabled.");
+                        notes.Add(Loc.F("Manual.Api.CurrInvalidMarker", baseChannel + 1));
                     else
                         currMa = list[baseChannel];
                 }
@@ -396,13 +397,13 @@ public partial class MainViewModel
                     currMa = await Task.Run(() => meter.MeasureCurrentmAAsync());
                 }
             }
-            catch (Exception e) { notes.Add($"Current read failed: {e.Message}"); }
+            catch (Exception e) { notes.Add(Loc.F("Manual.Api.CurrReadFailed", e.Message)); }
         }
 
         if (voltageRead is not null)
         {
             try { volt = await voltageRead; }
-            catch (Exception e) { voltageNote = $"Voltage read failed: {e.Message}"; }
+            catch (Exception e) { voltageNote = Loc.F("Manual.Api.VoltReadFailed", e.Message); }
         }
 
         if (hub.Uds is { IsConnected: true } && SelectedProfile is { } profile && !IsRunning)
@@ -443,18 +444,18 @@ public partial class MainViewModel
         if (!CanDebugStation(stationIndex, out var reason))
             return new(false, hexPayload, "", 0, reason);
         if (SelectedProfile is not { } profile || ResolveManualHub(stationIndex) is not { } hub)
-            return new(false, hexPayload, "", 0, "Device connection is not ready.");
+            return new(false, hexPayload, "", 0, Loc.T("Script.Debug.HubNotReady"));
 
         byte[] req;
         try
         {
             req = UdsClient.ParseHex(hexPayload);
             if (req.Length == 0)
-                return new(false, hexPayload, "", 0, "Hex command is empty; enter e.g. 22 F1 89 or 10 03");
+                return new(false, hexPayload, "", 0, Loc.T("Manual.Api.HexEmptyHint"));
         }
         catch (Exception e)
         {
-            return new(false, hexPayload, "", 0, "Invalid hex format: " + e.Message);
+            return new(false, hexPayload, "", 0, Loc.F("Manual.Api.InvalidHex", e.Message));
         }
 
         var trace = new List<RawExchange>();
@@ -471,7 +472,7 @@ public partial class MainViewModel
                 return await Task.Run(() => hub.Uds!.RequestAsync(req, CancellationToken.None, trace));
             });
             var last = trace.LastOrDefault();
-            return new(true, UdsClient.Hex(req), UdsClient.Hex(resp), last?.ElapsedMs ?? 0, "Positive Response");
+            return new(true, UdsClient.Hex(req), UdsClient.Hex(resp), last?.ElapsedMs ?? 0, Loc.T("Manual.Api.PositiveResp"));
         }
         catch (UdsNegativeResponseException nrc)
         {
@@ -490,21 +491,21 @@ public partial class MainViewModel
         if (!CanDebugStation(stationIndex, out var reason)) return Task.FromResult(reason);
         var hub = ResolveManualHub(stationIndex);
         if (hub?.Uds is not { IsConnected: true })
-            return Task.FromResult("ECU is not connected; connect ECU first.");
+            return Task.FromResult(Loc.T("Manual.Api.ConnectEcuFirst"));
         if (enabled)
         {
             hub.Uds.StartTesterPresent();
-            return Task.FromResult("TesterPresent (3E 80) periodic keep-alive started.");
+            return Task.FromResult(Loc.T("Manual.Api.TpStarted"));
         }
         hub.Uds.StopTesterPresent();
-        return Task.FromResult("TesterPresent periodic keep-alive stopped.");
+        return Task.FromResult(Loc.T("Manual.Api.TpStopped"));
     }
 
     public async Task<string> ManualSendCanAsync(int channel, string idHex, string dataHex, CanFrameKind kind, int periodMs, int? stationIndex = null)
     {
         if (!CanDebugStation(stationIndex, out var reason)) return reason;
         if (SelectedProfile is not { } profile || ResolveManualHub(stationIndex) is not { } hub)
-            return "Device connection is not ready.";
+            return Loc.T("Script.Debug.HubNotReady");
 
         try
         {
@@ -523,15 +524,15 @@ public partial class MainViewModel
                 if (periodMs > 0)
                 {
                     await Task.Run(() => bus.StartCyclic(channel, frame, periodMs));
-                    return $"CAN{channel} cyclic send started ({periodMs} ms): {new CanMessage(id, frame.Extended, data)} [{kind}] ({bus.CyclicCount} active)";
+                    return Loc.F("Manual.Api.CanCyclic", channel, periodMs, new CanMessage(id, frame.Extended, data), kind, bus.CyclicCount);
                 }
                 await Task.Run(() => bus.Send(channel, frame));
-                return $"CAN{channel} single frame sent: {new CanMessage(id, frame.Extended, data)} [{kind}]";
+                return Loc.F("Manual.Api.CanSingle", channel, new CanMessage(id, frame.Extended, data), kind);
             });
         }
         catch (Exception e)
         {
-            return "CAN transmit failed: " + e.Message;
+            return Loc.F("Manual.Api.CanTxFailed", e.Message);
         }
     }
 
@@ -539,9 +540,9 @@ public partial class MainViewModel
     {
         if (!CanDebugStation(stationIndex, out var reason)) return reason;
         var hub = ResolveManualHub(stationIndex);
-        if (hub?.ScriptCan is null) return "No active manual cyclic CAN messages.";
+        if (hub?.ScriptCan is null) return Loc.T("Manual.Api.NoActiveCyclic");
         var count = hub.ScriptCan.StopCyclic(channel);
-        return $"Stopped {count} cyclic CAN channels.";
+        return Loc.F("Manual.Api.StoppedCyclic", count);
     }
 
     private void SyncManualStationState(int? stationIndex)

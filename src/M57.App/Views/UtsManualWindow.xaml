@@ -70,16 +70,16 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Style.Triggers>
-                <Trigger Property="Text" Value="Pass">
+                <Trigger Property="Text" Value="PASS">
                     <Setter Property="Foreground" Value="{StaticResource PassBrush}" />
                 </Trigger>
-                <Trigger Property="Text" Value="Fail">
+                <Trigger Property="Text" Value="FAIL">
                     <Setter Property="Foreground" Value="{StaticResource FailBrush}" />
                 </Trigger>
                 <Trigger Property="Text" Value="Error">
                     <Setter Property="Foreground" Value="{StaticResource FailBrush}" />
                 </Trigger>
-                <Trigger Property="Text" Value="Warn">
+                <Trigger Property="Text" Value="WARN">
                     <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
                 </Trigger>
             </Style.Triggers>
@@ -247,7 +247,7 @@
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="{loc:Tr Manual.Col.FunctionGroup}" Binding="{Binding Function}" Width="*" IsReadOnly="True" FontWeight="SemiBold" />
                                         <DataGridTextColumn Header="{loc:Tr Common.Steps}" Binding="{Binding StepCount}" Width="75" IsReadOnly="True" />
-                                        <DataGridTextColumn Header="{loc:Tr Common.Status}" Binding="{Binding StatusText}" Width="100" IsReadOnly="True" ElementStyle="{StaticResource StatusCell}" />
+                                        <DataGridTextColumn Header="{loc:Tr Common.Status}" Binding="{Binding StatusText, Converter={StaticResource Ui.Converter.ResultText}}" Width="100" IsReadOnly="True" ElementStyle="{StaticResource StatusCell}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </TabItem>
@@ -507,7 +507,7 @@
                             <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMin}" Binding="{Binding LimitMin}" Width="76" FontFamily="Consolas, Microsoft YaHei UI" />
                             <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMax}" Binding="{Binding LimitMax}" Width="76" FontFamily="Consolas, Microsoft YaHei UI" />
                             <DataGridTextColumn Header="{loc:Tr Common.Unit}" Binding="{Binding Unit}" Width="40" />
-                            <DataGridTextColumn Header="{loc:Tr Common.Result}" Binding="{Binding Result}" Width="52" ElementStyle="{StaticResource StatusCell}" />
+                            <DataGridTextColumn Header="{loc:Tr Common.Result}" Binding="{Binding Result, Converter={StaticResource Ui.Converter.ResultText}}" Width="52" ElementStyle="{StaticResource StatusCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>

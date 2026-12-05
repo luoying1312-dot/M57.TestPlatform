@@ -135,11 +135,15 @@ internal static class ManualDebugHelper
 
     public static void SetBadgeState(Border badge, TextBlock textBlock, bool ok, string text)
     {
-        badge.Background = new SolidColorBrush(ok ? Color.FromRgb(0xDC, 0xFC, 0xE7) : Color.FromRgb(0xFE, 0xE2, 0xE2));
-        badge.BorderBrush = new SolidColorBrush(ok ? Color.FromRgb(0x86, 0xEF, 0xAC) : Color.FromRgb(0xFC, 0xA5, 0xA5));
-        textBlock.Foreground = new SolidColorBrush(ok ? Color.FromRgb(0x16, 0x65, 0x34) : Color.FromRgb(0x99, 0x1B, 0x1B));
-        textBlock.Text = text;
+        // 颜色取 App.xaml 统一的通过/失败 token；文字前加 ✓ / ✕，状态不只靠颜色区分。
+        badge.Background = Resource(badge, ok ? "Ui.Brush.PassSurface" : "Ui.Brush.FailSurface");
+        badge.BorderBrush = Resource(badge, ok ? "Ui.Brush.PassBorder" : "Ui.Brush.FailBorder");
+        textBlock.Foreground = ok ? M57.App.Palette.Pass : M57.App.Palette.Fail;
+        textBlock.Text = (ok ? "✓ " : "✕ ") + text;
     }
+
+    private static Brush Resource(FrameworkElement element, string key) =>
+        element.TryFindResource(key) as Brush ?? Brushes.Transparent;
 
     public static async Task<DirectProtocolOutcome> SendDirectPayloadAsync(
         MainViewModel vm,

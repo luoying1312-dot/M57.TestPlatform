@@ -61,11 +61,11 @@
             <Setter Property="TextElement.Foreground" Value="{StaticResource AccentBrush}" />
         </Style>
         <Style x:Key="NiPassBadge" TargetType="Border" BasedOn="{StaticResource NiStatusBadge}">
-            <Setter Property="Background" Value="#E5F3E9" />
+            <Setter Property="Background" Value="{StaticResource Ui.Brush.PassSurface}" />
             <Setter Property="TextElement.Foreground" Value="{StaticResource PassBrush}" />
         </Style>
         <Style x:Key="NiFailBadge" TargetType="Border" BasedOn="{StaticResource NiStatusBadge}">
-            <Setter Property="Background" Value="#FCE8E8" />
+            <Setter Property="Background" Value="{StaticResource Ui.Brush.FailSurface}" />
             <Setter Property="TextElement.Foreground" Value="{StaticResource FailBrush}" />
         </Style>
     </Window.Resources>
@@ -211,7 +211,7 @@
                                         <DataGridTextColumn Header="{loc:Tr NiMax.Col.VisaAddr}" Binding="{Binding VisaResource, UpdateSourceTrigger=PropertyChanged}" Width="175" MinWidth="138" FontFamily="Consolas, Microsoft YaHei UI" />
                                         <DataGridTextColumn Header="{loc:Tr NiMax.Col.ChSlot}" Binding="{Binding ChannelOrSlot, UpdateSourceTrigger=PropertyChanged}" Width="70" MinWidth="64" />
                                         <DataGridTextColumn Header="{loc:Tr NiMax.Col.Model}" Binding="{Binding Model, UpdateSourceTrigger=PropertyChanged}" Width="110" MinWidth="92" />
-                                        <DataGridTextColumn Header="{loc:Tr NiMax.Col.ProbeStatus}" Binding="{Binding StatusText}" IsReadOnly="True" Width="*" MinWidth="120" />
+                                        <DataGridTextColumn Header="{loc:Tr NiMax.Col.ProbeStatus}" Binding="{Binding StatusText, Converter={StaticResource Ui.Converter.ResultText}}" IsReadOnly="True" Width="*" MinWidth="120" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </DockPanel>
@@ -382,7 +382,7 @@
                         </Border>
 
                         <StackPanel DockPanel.Dock="Top" Margin="8,5,8,4">
-                            <WrapPanel AutomationProperties.Name="Quick Commands" ToolTip="Click a command to fill the input field">
+                            <WrapPanel AutomationProperties.Name="Quick Commands" ToolTip="{loc:Tr NiMax.QuickCmdTip}">
                                 <Button Content="*IDN?" Tag="*IDN?" Style="{StaticResource NiChipButton}" Click="OnQuickCmdClick" />
                                 <Button Content="SYST:ERR?" Tag="SYST:ERR?" Style="{StaticResource NiChipButton}" Click="OnQuickCmdClick" />
                                 <Button Content="*OPC?" Tag="*OPC?" Style="{StaticResource NiChipButton}" Click="OnQuickCmdClick" />

@@ -143,7 +143,7 @@ public partial class MainViewModel : ObservableObject
         : OverallText == "ABORT" ? Loc.T("Common.Stop") : OverallText;
 
     public string CurrentModuleDisplay => IsDv
-        ? (IsRunning ? "All Module" : (SelectedStation?.DisplayName ?? "All Module"))
+        ? (IsRunning ? Loc.T("Status.AllModule") : (SelectedStation?.DisplayName ?? Loc.T("Status.AllModule")))
         : "Module 1";
 
     public string VersionBadgeText => SoftwareVersionBadge;
@@ -170,7 +170,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _loopDurationText = "0";
 
 
-    [ObservableProperty] private string _itemTitle = "No Test Item Selected";
+    [ObservableProperty] private string _itemTitle = Loc.T("Item.NoneSelected");
     [ObservableProperty] private string _itemMeta = "";
     [ObservableProperty] private string _itemDescription = "";
     [ObservableProperty] private string _itemAcceptance = "";
@@ -237,6 +237,17 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(BottomStatusText));
         OnPropertyChanged(nameof(RunNodeLabel));
         OnPropertyChanged(nameof(LogCountDisplay));
+        OnPropertyChanged(nameof(CurrentModuleDisplay));
+        OnPropertyChanged(nameof(SingleDutEcuStatusDetail));
+        OnPropertyChanged(nameof(SingleDutAgentStatusDetail));
+        OnPropertyChanged(nameof(ScriptName));
+        OnPropertyChanged(nameof(ScriptToolTip));
+        OnPropertyChanged(nameof(DiagSummary));
+        OnPropertyChanged(nameof(AgentIpHint));
+        OnPropertyChanged(nameof(EcuIpHint));
+        OnPropertyChanged(nameof(ReportDirectoryHint));
+        OnPropertyChanged(nameof(StationIpWarning));
+        OnPropertyChanged(nameof(DebugTarget));
     });
 
     private void TrimUiBuffersForMemoryPressure()
@@ -427,7 +438,7 @@ public partial class MainViewModel : ObservableObject
         {
             if (Path.GetExtension(dialog.FileName).Equals(extension, StringComparison.OrdinalIgnoreCase)) return;
             args.Cancel = true;
-            System.Windows.MessageBox.Show($"Please use the {extension} project extension.", App.DisplayName);
+            System.Windows.MessageBox.Show(Loc.F("Project.InvalidExtension", extension), App.DisplayName);
         };
         return dialog.ShowDialog() == true && SaveTo(dialog.FileName);
     }
@@ -621,14 +632,21 @@ public partial class MainViewModel : ObservableObject
         ItemSelected = item is not null;
         if (item is null)
         {
-            ItemTitle = value?.Title ?? "No Test Item Selected";
-            ItemMeta = value is null ? "" : $"{value.Leaves().Count()} test items";
+            ItemTitle = value?.Title ?? Loc.T("Item.NoneSelected");
+            ItemMeta = value is null ? "" : Loc.F("Item.Count", value.Leaves().Count());
             ItemDescription = ItemAcceptance = ItemTimeout = "";
             return;
         }
         ItemTitle = $"{item.Id}  {item.Name}";
-        ItemMeta = $"{item.Category} / {item.Group}    Executor: {item.Executor}{(item.Command is null ? "" : $"    Command: {item.Command}")}    Priority: {item.Priority}" +
-                   (item.AbortOnFail ? "    [Critical: Abort on Fail]" : "") + (item.WarnOnly ? "    [Warn Only]" : "");
+        ItemMeta = Loc.F(
+            "Item.Meta",
+            item.Category,
+            item.Group,
+            item.Executor,
+            item.Command is null ? "" : Loc.F("Item.MetaCommand", item.Command),
+            item.Priority,
+            item.AbortOnFail ? Loc.T("Item.MetaAbortOnFail") : "",
+            item.WarnOnly ? Loc.T("Item.MetaWarnOnly") : "");
         ItemDescription = item.Description;
         ItemAcceptance = item.Acceptance;
         ItemTimeout = item.TimeoutMs.ToString();
@@ -637,7 +655,7 @@ public partial class MainViewModel : ObservableObject
         foreach (var limit in item.Limits)
         {
             var m = new Measurement { Min = limit.Min, Max = limit.Max, Unit = limit.Unit, Expected = limit.Expect, Pass = limit.Judge ? true : null };
-            LimitRows.Add($"{limit.Label ?? limit.Field} ({limit.Field}): {(limit.Judge ? m.ExpectedText : "Log Only")}");
+            LimitRows.Add($"{limit.Label ?? limit.Field} ({limit.Field}): {(limit.Judge ? m.ExpectedText : Loc.T("Item.LogOnly"))}");
         }
     }
 
@@ -766,7 +784,7 @@ public partial class MainViewModel : ObservableObject
         var dv = mode == RunMode.DvPvAuto || stationTarget is not null;
         if (items.Count == 0)
         {
-            RunInfoText = dv ? "No executable DV/PV steps; skipping test" : "No executable steps; please check items in the left test tree";
+            RunInfoText = Loc.T(dv ? "Run.NoDvSteps" : "Run.NoSelectedSteps");
             Info("WARN", dv ? "No DV/PV steps are available. Test skipped." : "Select at least one step in the test tree.");
             if (dv) OverallText = "SKIP";
             return;
@@ -787,8 +805,8 @@ public partial class MainViewModel : ObservableObject
         var modeName = stationTarget is not null ? $"{stationTarget.Name} · {(sequence.Count == 1 ? "Single Item" : "Selected Items")}"
             : dv ? "Six-Station Run" : TestEngine.ModeName(mode, Project.TestKind.ToString());
         var modeLabel = stationTarget is not null
-            ? $"{stationTarget.DisplayName} · {(sequence.Count == 1 ? "Single Item Run" : "Selected Items Run")}"
-            : dv ? "6-Station Parallel" : RunModeLabel(mode, Project.TestKind.ToString());
+            ? $"{stationTarget.DisplayName} · {Loc.T(sequence.Count == 1 ? "Run.SingleItem" : "Run.SelectedItems")}"
+            : dv ? Loc.T("Run.SixModuleParallel") : RunModeLabel(mode, Project.TestKind.ToString());
         var description = $"{modeLabel} · {profile.DisplayName}";
         var looping = count != 1 || durationLimit > TimeSpan.Zero;
         var batchId = looping ? Guid.NewGuid() : Guid.Empty;
@@ -805,7 +823,7 @@ public partial class MainViewModel : ObservableObject
         IsPaused = false;
         CanPause = false;
         OverallText = "Running";
-        RunInfoText = $"{description} · Preparing";
+        RunInfoText = Loc.F("Run.Preparing", description);
         ExportReportCommand.NotifyCanExecuteChanged();
         if (dv && SelectedTab > StationTabIndex) SelectedTab = DefaultTab;
         else if (!dv && SelectedTab > StationTabIndex) SelectedTab = DefaultTab;
@@ -863,8 +881,8 @@ public partial class MainViewModel : ObservableObject
                 {
                     limitReached = true;
                     limitReason = count > 0 && finished >= count
-                        ? ("Round limit reached", "Round limit reached")
-                        : ("Duration limit reached", "Duration limit reached");
+                        ? ("Round limit reached", Loc.T("Run.RoundLimitReached"))
+                        : ("Duration limit reached", Loc.T("Run.DurationLimitReached"));
                     break;
                 }
                 _batchRound = checked(finished + 1);
@@ -938,15 +956,15 @@ public partial class MainViewModel : ObservableObject
             try
             {
                 var seconds = elapsed.Elapsed.TotalSeconds;
-                var duration = $"Elapsed {seconds:0.0}s";
+                var duration = Loc.F("Run.ElapsedSeconds", seconds);
                 var persistenceNote = unsavedRuns > 0 ? $" · {Loc.F("Status.UnsavedRuns", unsavedRuns)}" : "";
-                var logNote = savedLogDir.Length > 0 ? $" · Data {savedLogDir}" : "";
+                var logNote = savedLogDir.Length > 0 ? Loc.F("Run.DataDirSuffix", savedLogDir) : "";
                 if (looping)
                 {
                     var rounds = count > 0 ? $"{finished} / {count}" : finished.ToString();
                     var failed = finished - passed - aborted - skipped;
-                    RunInfoText = $"Finished {rounds} rounds{persistenceNote} · PASS {passed} · FAIL {failed} · Aborted {aborted}" +
-                                  (skipped > 0 ? $" · Skipped {skipped}" : "") + $" · {duration}" +
+                    RunInfoText = Loc.F("Run.LoopFinishedSummary", rounds, persistenceNote, passed, failed, aborted) +
+                                  (skipped > 0 ? Loc.F("Run.SkippedSuffix", skipped) : "") + $" · {duration}" +
                                   (limitReason.Label.Length > 0 ? $" · {limitReason.Label}" : "") + logNote;
                     var logSummary = $"Completed {rounds} rounds · PASS {passed} · FAIL {failed} · Aborted {aborted}" +
                                      (skipped > 0 ? $" · Skipped {skipped}" : "") + $" · Elapsed {seconds:0.0} s" +
@@ -956,7 +974,7 @@ public partial class MainViewModel : ObservableObject
                 else
                 {
                     var result = dv && stationTarget is null && lastRuns is not null
-                        ? $"{lastRuns.Count(run => run.Overall == "PASS")} / {lastRuns.Count} stations passed"
+                        ? Loc.F("Run.ModulesPassed", lastRuns.Count(run => run.Overall == "PASS"), lastRuns.Count)
                         : OverallText;
                     var mis = dv ? "" : lastRuns?.FirstOrDefault()?.Mis;
                     RunInfoText = $"{description}{persistenceNote} · {result} · {duration}" + (string.IsNullOrEmpty(mis) ? "" : $" · MIS {mis}") + logNote;
@@ -994,7 +1012,7 @@ public partial class MainViewModel : ObservableObject
                             "Hardware power-off or relay reset could not be confirmed after test run.");
                         if (!shutdownSucceeded)
                         {
-                            RunInfoText += " · Hardware shutdown incomplete";
+                            RunInfoText += Loc.T("Run.HardwareShutdownIncomplete");
                             OverallText = "ERROR";
                         }
                     }
@@ -1140,7 +1158,7 @@ public partial class MainViewModel : ObservableObject
         if (_runCancellation is not { IsCancellationRequested: false } cancellation) return;
         CanPause = false;
         _batchClock?.Stop();
-        RunInfoText = "Aborting · waiting for active operations to finish";
+        RunInfoText = Loc.T("Run.Aborting");
         Info("WARN", "Operator requested a test abort");
         cancellation.Cancel();
     }
@@ -1230,7 +1248,7 @@ public partial class MainViewModel : ObservableObject
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Select Report Output Directory",
+            Title = Loc.T("Main.Dlg.ReportDirTitle"),
             InitialDirectory = Directory.Exists(ReportDirectory) ? ReportDirectory : ReportService.ResolveDirectory(null)
         };
         if (dialog.ShowDialog() == true) ReportDirectory = dialog.FolderName;
@@ -1261,7 +1279,7 @@ public partial class MainViewModel : ObservableObject
         FailCount = run.FailCount;
         WarnCount = run.Results.Count - run.PassCount - run.FailCount;
         OverallText = run.Overall;
-        RunInfoText = $"History · {run.ProductName} · {RunModeLabel(run.Mode, run.TestKind)}{(string.IsNullOrEmpty(run.Station) ? "" : " · " + run.Station)}{(run.Cycle is null ? "" : $" · {RoundLabel(run.Cycle)}")} · {run.StartTime:yyyy-MM-dd HH:mm:ss}";
+        RunInfoText = $"{Loc.T("Run.HistoryPrefix")} · {run.ProductName} · {RunModeLabel(run.Mode, run.TestKind)}{(string.IsNullOrEmpty(run.Station) ? "" : " · " + run.Station)}{(run.Cycle is null ? "" : $" · {RoundLabel(run.Cycle)}")} · {run.StartTime:yyyy-MM-dd HH:mm:ss}";
         SelectedTab = ResultsTabIndex;
         ExportReportCommand.NotifyCanExecuteChanged();
     }
@@ -1278,7 +1296,7 @@ public partial class MainViewModel : ObservableObject
             if (d is null) return "";
             return $"Transport {d.Transport}    ECU {d.EcuIp}:{d.Port} (VLAN {d.VlanId})    Tester 0x{d.TesterAddress:X4} -> ECU 0x{d.EcuAddress:X4}, Functional 0x{d.FunctionalAddress:X4}\n" +
                    $"P2 {d.P2ClientMs} ms / P2* {d.P2StarClientMs} ms    TesterPresent {d.TesterPresentIntervalMs} ms    Boot Wait {d.BootTimeoutSec} s    DTC Mask 0x{d.DtcStatusMask:X2}    Fault Routine RID 0x{d.FaultRoutineId:X4}\n" +
-                   "Edit these parameters in the product configuration JSON under profiles/";
+                   Loc.T("Main.DiagSummaryNote");
         }
     }
 
@@ -1327,8 +1345,8 @@ public partial class MainViewModel : ObservableObject
         get => Project.EcuIp;
         set { var next = value ?? ""; if (Project.EcuIp == next) return; Project.EcuIp = next; OnPropertyChanged(); MarkProjectDirty(); }
     }
-    public string AgentIpHint => $"Leave empty to use profile default {SelectedProfile?.Agent.Ip}:{SelectedProfile?.Agent.Port}";
-    public string EcuIpHint => $"Leave empty to use profile default {SelectedProfile?.Diag.EcuIp}";
+    public string AgentIpHint => Loc.F("Cfg.Hint.DefaultEndpoint", $"{SelectedProfile?.Agent.Ip}:{SelectedProfile?.Agent.Port}");
+    public string EcuIpHint => Loc.F("Cfg.Hint.DefaultEndpoint", SelectedProfile?.Diag.EcuIp ?? "");
 
     public bool EeAbortOnFail
     {
@@ -1346,7 +1364,7 @@ public partial class MainViewModel : ObservableObject
         get => Project.ReportDirectory;
         set { var next = value ?? ""; if (Project.ReportDirectory == next) return; Project.ReportDirectory = next; OnPropertyChanged(); OnPropertyChanged(nameof(ReportDirectoryHint)); OnPropertyChanged(nameof(TestLogDir)); MarkProjectDirty(); }
     }
-    public string ReportDirectoryHint => "Current: " + ReportService.GetDirectoryPath(Project.ReportDirectory);
+    public string ReportDirectoryHint => Loc.F("Cfg.Hint.CurrentDir", ReportService.GetDirectoryPath(Project.ReportDirectory));
     public bool ReportPdf { get => Project.ReportPdf; set { if (Project.ReportPdf == value) return; Project.ReportPdf = value; OnPropertyChanged(); MarkProjectDirty(); } }
     public bool ReportExcel { get => Project.ReportExcel; set { if (Project.ReportExcel == value) return; Project.ReportExcel = value; OnPropertyChanged(); MarkProjectDirty(); } }
     public string SdkVersion { get => Project.SdkVersion; set { var next = value ?? ""; if (Project.SdkVersion == next) return; Project.SdkVersion = next; OnPropertyChanged(); OnPropertyChanged(nameof(VersionBadgeText)); MarkProjectDirty(); } }
@@ -1493,14 +1511,14 @@ public partial class MainViewModel : ObservableObject
         Loc.LanguageChanged -= OnLanguageChanged;
         Monitor.Stop();
         _cycleTimer?.Stop();
-        RunInfoText = "Exiting: releasing stations and device connections...";
+        RunInfoText = Loc.T("App.ExitingReleasing");
         await ReleaseStationsAsync();
         await Hub.DisposeAsync();
         DisposeManualRelays();
         M57.Core.Scripts.ScriptLabViewExecutor.ClearAllSleepQuiet();
         M57.Core.Comm.Instruments.ScpiSessions.CloseAllVisaSessions();
         M57.Core.Comm.Rsu.NativeWorkerHost.ShutdownAllWorkers();
-        RunInfoText = "Exiting: devices and connections released";
+        RunInfoText = Loc.T("App.ExitingReleased");
     }
 
     public async Task ShutdownAsync()

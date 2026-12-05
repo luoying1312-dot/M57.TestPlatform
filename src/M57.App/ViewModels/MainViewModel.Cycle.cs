@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using M57.App.Localization;
 using M57.Core.Bench;
 using M57.Core.Comm.Instruments;
 using M57.Core.Cycle;
@@ -106,8 +107,8 @@ public partial class MainViewModel
     public ObservableCollection<CycleStepRow> CycleSteps { get; } = new();
     public ObservableCollection<string> CycleSheetOptions { get; } = new();
 
-    [ObservableProperty] private string _cycleName = "No Cycle Script Loaded";
-    [ObservableProperty] private string _cycleToolTip = "Click 'Load Cycle Script' to select a cycle table (.xlsx)";
+    [ObservableProperty] private string _cycleName = Loc.T("Cycle.NotLoaded");
+    [ObservableProperty] private string _cycleToolTip = Loc.T("Cycle.LoadTip");
     [ObservableProperty] private string _cyclePrepareSheet = NoSheet;
     [ObservableProperty] private string _cycleSleepSheet = NoSheet;
     [ObservableProperty] private string _cycleIntervalText = "60";
@@ -160,15 +161,24 @@ public partial class MainViewModel
         Hub.Bench = _bench;
         if (_stationManager is not null)
             foreach (var runtime in _stationManager.Stations) runtime.Hub.Bench = _bench;
-        var nodes = _bench.UdsNodes.OrderBy(n => n.Key).Select(n => $"UDS{n.Key} {(n.Value.IsUsable ? "Confirmed" : "Unconfirmed")}");
-        var prefix = _benchLoadError.Length > 0 ? $"Bench config read failed ({_benchLoadError}; using unconfirmed template): " : "Bench Config: ";
-        CycleBenchText = $"{prefix}{string.Join(", ", nodes)}; DBC {(string.IsNullOrWhiteSpace(_bench.Dbc.Path) ? "Not Provided" : Path.GetFileName(_bench.Dbc.Path))}; " +
-                         $"Power & Relay Wiring {(_bench.Power.Confirmed ? "Confirmed" : "Unconfirmed")}; on normal completion: {EndStateLabel(_bench.Power.NormalEnd)}; on abort: {EndStateLabel(_bench.Power.AbortEnd)}";
+        var nodes = _bench.UdsNodes.OrderBy(n => n.Key).Select(n => $"UDS{n.Key} {Loc.T(n.Value.IsUsable ? "Cycle.Confirmed" : "Cycle.Unconfirmed")}");
+        var prefix = _benchLoadError.Length > 0 ? Loc.F("Cycle.BenchReadFailedPrefix", _benchLoadError) : Loc.T("Cycle.BenchPrefix");
+        CycleBenchText = Loc.F(
+            "Cycle.BenchSummary",
+            prefix,
+            string.Join(", ", nodes),
+            string.IsNullOrWhiteSpace(_bench.Dbc.Path) ? Loc.T("Cycle.NotProvided") : Path.GetFileName(_bench.Dbc.Path),
+            Loc.T(_bench.Power.Confirmed ? "Cycle.Confirmed" : "Cycle.Unconfirmed"),
+            EndStateLabel(_bench.Power.NormalEnd),
+            EndStateLabel(_bench.Power.AbortEnd));
         return _bench;
     }
 
     private static string EndStateLabel(OutputEndState state) =>
-        $"{(state.PowerOff ? "Power output OFF" : "Keep power output")}, {(state.RelaysOff ? "open all supply lines" : "keep supply lines")}";
+        Loc.F(
+            "Cycle.EndStateFormat",
+            Loc.T(state.PowerOff ? "Cycle.EndPowerOff" : "Cycle.EndKeepPower"),
+            Loc.T(state.RelaysOff ? "Cycle.EndRelaysOff" : "Cycle.EndKeepRelays"));
 
     [RelayCommand]
     private void OpenBenchConfig()
@@ -221,7 +231,7 @@ public partial class MainViewModel
             Project.CycleScriptPath = nextPath;
             var phases = plan.PhasesPerRound();
             CycleName = plan.Name;
-            CycleToolTip = $"{plan.Path}\n{phases.Count} phases per round, total dwell {FormatElapsed(plan.RoundDwell)}, table rounds {plan.TableRounds}";
+            CycleToolTip = Loc.F("Cycle.LoadedTip", plan.Path, phases.Count, FormatElapsed(plan.RoundDwell), plan.TableRounds);
             // 表内的轮数填进界面，操作员可以修改；同一表刷新或工程恢复时保留有效覆盖，非法起始值不静默钳位
             var effectiveRounds = Project.CycleRoundsOverride is int savedRounds && savedRounds >= 1
                 ? savedRounds
@@ -237,8 +247,8 @@ public partial class MainViewModel
         catch (ScriptFormatException e)
         {
             _cyclePlan = null;
-            CycleName = "No Cycle Script Loaded";
-            CycleToolTip = string.IsNullOrWhiteSpace(nextPath) ? "Click 'Load Cycle Script' to select a cycle table (.xlsx)" : $"Failed to load power script: {nextPath}";
+            CycleName = Loc.T("Cycle.NotLoaded");
+            CycleToolTip = string.IsNullOrWhiteSpace(nextPath) ? Loc.T("Cycle.LoadTip") : Loc.F("Cycle.LoadFailedTip", nextPath);
             LastCycleError = e.Message;
             foreach (var line in e.Message.Split('\n')) Info("ERROR", line);
             RefreshCyclePlan();
@@ -247,8 +257,8 @@ public partial class MainViewModel
         catch (Exception e)
         {
             _cyclePlan = null;
-            CycleName = "No Cycle Script Loaded";
-            CycleToolTip = string.IsNullOrWhiteSpace(nextPath) ? "Click 'Load Cycle Script' to select a cycle table (.xlsx)" : $"Failed to load power script: {nextPath}";
+            CycleName = Loc.T("Cycle.NotLoaded");
+            CycleToolTip = string.IsNullOrWhiteSpace(nextPath) ? Loc.T("Cycle.LoadTip") : Loc.F("Cycle.LoadFailedTip", nextPath);
             LastCycleError = $"Failed to read power script: {e.Message}";
             Info("ERROR", $"Could not load cycle script {nextPath}: {e.Message}");
             RefreshCyclePlan();
@@ -275,8 +285,8 @@ public partial class MainViewModel
         var current = _cyclePlan?.Path;
         var dialog = new OpenFileDialog
         {
-            Title = "Load Cycle Script Workbook",
-            Filter = "Cycle Script Workbook (*.xlsx)|*.xlsx|All Files (*.*)|*.*",
+            Title = Loc.T("Cycle.Dlg.Title"),
+            Filter = Loc.T("Cycle.Dlg.Filter"),
             InitialDirectory = current is not null && Directory.Exists(Path.GetDirectoryName(current)) ? Path.GetDirectoryName(current) : TestPowerDir,
         };
         if (dialog.ShowDialog() == true) LoadCycleScript(dialog.FileName);
@@ -292,8 +302,8 @@ public partial class MainViewModel
         Project.Uts.StartCycle = 1;
         CycleStartText = "1";
         MarkProjectDirty();
-        CycleName = "No Cycle Script Loaded";
-        CycleToolTip = "Click 'Load Cycle Script' to select a cycle table (.xlsx)";
+        CycleName = Loc.T("Cycle.NotLoaded");
+        CycleToolTip = Loc.T("Cycle.LoadTip");
         Info("INFO", "Cycle script unloaded. Start runs the sequence without power cycling.");
         RefreshCyclePlan();
         NotifyCycleChanged();
@@ -313,10 +323,10 @@ public partial class MainViewModel
         _cyclePlan = null;
         Project.CycleScriptPath = next;
         MarkProjectDirty();
-        CycleName = "No Cycle Script Loaded";
+        CycleName = Loc.T("Cycle.NotLoaded");
         CycleToolTip = string.IsNullOrWhiteSpace(next)
-            ? "Click 'Load Cycle Script' to select a cycle table (.xlsx)"
-            : $"Selected pending power script: {next}; click 🔄 Refresh to load";
+            ? Loc.T("Cycle.LoadTip")
+            : Loc.F("Cycle.PendingTip", next);
         RefreshCyclePlan();
         NotifyCycleChanged();
     }
@@ -354,10 +364,10 @@ public partial class MainViewModel
         if (restoreProject)
         {
             _cyclePlan = null;
-            CycleName = "No Cycle Script Loaded";
+            CycleName = Loc.T("Cycle.NotLoaded");
             CycleToolTip = string.IsNullOrWhiteSpace(Project.CycleScriptPath)
-                ? "Click 'Load Cycle Script' to select a cycle table (.xlsx)"
-                : $"Kept default power script path: {Project.CycleScriptPath}; click 🔄 Refresh in Config to load";
+                ? Loc.T("Cycle.LoadTip")
+                : Loc.F("Cycle.KeptDefaultTip", Project.CycleScriptPath);
             if (Project.CycleRoundsOverride is int savedRounds && savedRounds >= 1)
                 LoopCountText = savedRounds.ToString(CultureInfo.InvariantCulture);
             else if (!string.IsNullOrWhiteSpace(Project.CycleScriptPath))
@@ -477,7 +487,7 @@ public partial class MainViewModel
         if (_cyclePlan is null) return;
         SyncCyclePhasesFromPlan(_cyclePlan);
         var active = _cyclePlan.PhasesPerRound().Count;
-        CycleToolTip = $"{_cyclePlan.Path}\nSelected {active} / {_cyclePlan.AllPhases.Count()} phases, round dwell {FormatElapsed(_cyclePlan.RoundDwell)}, table rounds {_cyclePlan.TableRounds}";
+        CycleToolTip = Loc.F("Cycle.SelectedPhasesTip", _cyclePlan.Path, active, _cyclePlan.AllPhases.Count(), FormatElapsed(_cyclePlan.RoundDwell), _cyclePlan.TableRounds);
     }
 
     private void SyncCyclePhasesFromPlan(PowerCyclePlan plan)
@@ -488,27 +498,27 @@ public partial class MainViewModel
             string Line(string name) => p.Lines.TryGetValue(name, out var on) && on ? "ON" : "OFF";
             CyclePhases.Add(new CyclePhaseRow(p.Row, p.Cycle, p.Step, p.Voltage.ToString("0.###", CultureInfo.InvariantCulture), p.WorkText,
                 Line("ACC"), Line("IG1"), Line("VBAT1"), Line("VBAT2"), Line("VBAT3"), Line("VBAT4"),
-                FormatDwell(p.Dwell), p.IntervalSec?.ToString("0.###", CultureInfo.InvariantCulture) ?? "(Default)",
+                FormatDwell(p.Dwell), p.IntervalSec?.ToString("0.###", CultureInfo.InvariantCulture) ?? Loc.T("Cycle.DefaultInterval"),
                 p.WaitSec > 0 ? p.WaitSec.ToString("0.###", CultureInfo.InvariantCulture) : ""));
         }
     }
 
     private static string StageLabel(CycleStage stage) => stage switch
     {
-        CycleStage.Prepare => "Prepare",
-        CycleStage.Work => "Work",
-        CycleStage.SleepEnter => "Sleep Entry (Once)",
-        _ => "Sleep Loop (Repeat)",
+        CycleStage.Prepare => Loc.T("Cycle.Stage.Prepare"),
+        CycleStage.Work => Loc.T("Cycle.Stage.Work"),
+        CycleStage.SleepEnter => Loc.T("Cycle.Stage.SleepEnter"),
+        _ => Loc.T("Cycle.Stage.SleepRepeat"),
     };
 
     private static string NeedLabel(string need) => need switch
     {
-        StepNeed.UdsNode => "DoCAN Node Parameters",
-        StepNeed.Dbc => "DBC File / Signals",
-        StepNeed.Device => "Device Channel / Wiring Mapping",
-        StepNeed.Workbook => "Missing Workbook Row or Incomplete Syntax",
-        StepNeed.TypeSemantics => "Type Semantics Pending Confirmation",
-        StepNeed.Unknown => "Type Not Listed in Notes Sheet",
+        StepNeed.UdsNode => Loc.T("Cycle.Need.UdsNode"),
+        StepNeed.Dbc => Loc.T("Cycle.Need.Dbc"),
+        StepNeed.Device => Loc.T("Cycle.Need.Device"),
+        StepNeed.Workbook => Loc.T("Cycle.Need.Workbook"),
+        StepNeed.TypeSemantics => Loc.T("Cycle.Need.TypeSemantics"),
+        StepNeed.Unknown => Loc.T("Cycle.Need.Unknown"),
         _ => "",
     };
 
@@ -540,14 +550,14 @@ public partial class MainViewModel
         CycleSteps.Clear();
         if (_script is not { } script || !IsDv)
         {
-            CycleSummaryText = HasCycle ? "Cycle test requires a 6-station (DV) sequence. Use 'Load Script' to load the original L243 workbook." : "";
+            CycleSummaryText = HasCycle ? Loc.T("Cycle.Summary.RequiresDv") : "";
             return;
         }
         CycleSequences sequences;
         try { sequences = BuildCycleSequences(script); }
         catch (ScriptFormatException e)
         {
-            CycleSummaryText = "Cycle configuration error: " + e.Message;
+            CycleSummaryText = Loc.F("Cycle.Summary.ConfigError", e.Message);
             Info("ERROR", e.Message);
             return;
         }
@@ -564,13 +574,13 @@ public partial class MainViewModel
         int Run(CycleStage stage) => sequences.Steps.Count(s => s.Stage == stage && s.Executable);
         var missing = sequences.NotExecuted.Count;
         var work = sequences.Steps.Count(s => s.Stage == CycleStage.Work);
-        CycleSummaryText = $"Per pass: Prepare {Run(CycleStage.Prepare)} steps · Work {Run(CycleStage.Work)} / {work} steps · Sleep Entry {Run(CycleStage.SleepEnter)} steps · Sleep Loop {Run(CycleStage.SleepRepeat)} steps" +
-                           (missing > 0 ? $"    {missing} steps skipped due to missing info (rows marked 'Missing Info' below show what is missing and source row)" : "") +
-                           (sequences.SleepRepeatRow > 0 ? $"    Sleep sheet repeats starting from row {sequences.SleepRepeatRow}" : "");
+        CycleSummaryText = Loc.F("Cycle.Summary.PerPass", Run(CycleStage.Prepare), Run(CycleStage.Work), work, Run(CycleStage.SleepEnter), Run(CycleStage.SleepRepeat)) +
+                           (missing > 0 ? Loc.F("Cycle.Summary.Missing", missing) : "") +
+                           (sequences.SleepRepeatRow > 0 ? Loc.F("Cycle.Summary.SleepRepeatRow", sequences.SleepRepeatRow) : "");
     }
 
     private static string FormatDwell(TimeSpan dwell) =>
-        dwell.TotalHours >= 1 ? $"{(int)dwell.TotalHours} hr {dwell.Minutes} min" : $"{dwell.TotalMinutes:0.###} min";
+        dwell.TotalHours >= 1 ? Loc.F("Cycle.DwellHrMin", (int)dwell.TotalHours, dwell.Minutes) : Loc.F("Cycle.DwellMin", dwell.TotalMinutes);
 
     // ============================ 执行 ============================
 
@@ -586,16 +596,16 @@ public partial class MainViewModel
         startRound = 1;
         interval = scale = 0;
         if (!int.TryParse(LoopCountText, out rounds) || rounds < 1)
-            return CycleInputError("Cycle test rounds must be an integer >= 1", "Enter a whole number of rounds of at least 1 for the cycle test.");
+            return CycleInputError(Loc.T("Cycle.Err.RoundsMin"), "Enter a whole number of rounds of at least 1 for the cycle test.");
         if (!int.TryParse(CycleStartText, out startRound) || startRound < 1 || startRound > rounds)
-            return CycleInputError($"Start Cycle must be an integer between 1 and {rounds}", $"Enter a start cycle between 1 and {rounds}.");
+            return CycleInputError(Loc.F("Cycle.Err.StartRange", rounds), $"Enter a start cycle between 1 and {rounds}.");
         const NumberStyles styles = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
         if (!double.TryParse(CycleIntervalText, styles, CultureInfo.InvariantCulture, out interval) || !double.IsFinite(interval) || interval < 0)
-            return CycleInputError("Default interval must be a non-negative number of seconds", "Enter a nonnegative default interval in seconds.");
+            return CycleInputError(Loc.T("Cycle.Err.IntervalNonNeg"), "Enter a nonnegative default interval in seconds.");
         if (!double.TryParse(CycleTimeScaleText, styles, CultureInfo.InvariantCulture, out scale) || !double.IsFinite(scale) || scale < 1)
-            return CycleInputError("Time scale must be >= 1", "Enter a time scale of 1 or greater.");
+            return CycleInputError(Loc.T("Cycle.Err.ScaleMin"), "Enter a time scale of 1 or greater.");
         if (scale > 1 && !Project.UseSimulation)
-            return CycleInputError("Time scale must be set to 1 for hardware runs", "Time scale must be set to 1 for hardware runs.");
+            return CycleInputError(Loc.T("Cycle.Err.ScaleHardware"), "Time scale must be set to 1 for hardware runs.");
         return true;
     }
 
@@ -649,7 +659,7 @@ public partial class MainViewModel
         if (profile is null || plan is null || IsRunning || _loading || IsShuttingDown) return;
         if (!IsDv || script is null)
         {
-            CycleInputError("Cycle test requires a 6-station (DV) sequence; load the original L243 workbook first", "The cycle test needs a DV sequence. Load the original L243 workbook first.");
+            CycleInputError(Loc.T("Cycle.Err.RequiresDv"), "The cycle test needs a DV sequence. Load the original L243 workbook first.");
             return;
         }
         if (!TryReadCycleInputs(out var rounds, out var startRound, out var interval, out var scale)) return;
@@ -684,8 +694,8 @@ public partial class MainViewModel
             + sequences.Executable(CycleStage.SleepRepeat).Count;
         if (plan.PhasesPerRound().Count == 0)
         {
-            const string msg = "No Power Step is checked in the current Power Config; check at least 1 step in Config -> Power Step.";
-            Info("WARN", msg);
+            var msg = Loc.T("Cycle.Err.NoPowerStep");
+            Info("WARN", "No Power Step is checked in the current Power Config; check at least 1 step in Config -> Power Step.");
             RunInfoText = msg;
             LastCycleError = msg;
             return;
@@ -694,9 +704,11 @@ public partial class MainViewModel
         {
             var notExecCount = sequences.NotExecuted.Count;
             var msg = notExecCount > 0
+                ? Loc.F("Cycle.Err.AllStepsMissing", notExecCount)
+                : Loc.T("Cycle.Err.NoExecSteps");
+            Info("WARN", notExecCount > 0
                 ? $"All {notExecCount} steps in the selected sequence groups are missing bench info and cannot execute; switch to a matching test script or configure UDS/Power/DBC in Config."
-                : "No executable test steps checked in current sequence (e.g., TEST? column in TestGroup is empty); check groups in Function or Config, or load L243-DebugTemplate-AutoTest.xlsx.";
-            Info("WARN", msg);
+                : "No executable test steps checked in current sequence (e.g., TEST? column in TestGroup is empty); check groups in Function or Config, or load L243-DebugTemplate-AutoTest.xlsx.");
             RunInfoText = msg;
             LastCycleError = msg;
             return;
@@ -723,7 +735,7 @@ public partial class MainViewModel
         IsPaused = false;
         CanPause = false;
         OverallText = "Running";
-        RunInfoText = $"Cycle Test · {plan.Name} · Preparing";
+        RunInfoText = Loc.F("Cycle.Run.Preparing", plan.Name);
         ExportReportCommand.NotifyCanExecuteChanged();
         if (SelectedTab != CycleTabIndex && SelectedTab != StationTabIndex && (SelectedTab < 0 || SelectedTab > 5))
             SelectedTab = DefaultTab;
@@ -733,7 +745,7 @@ public partial class MainViewModel
             if (!Project.UseSimulation && _benchLoadError.Length > 0)
             {
                 Info("ERROR", $"Hardware cycle test blocked: bench configuration {BenchPath} could not be read: {_benchLoadError}");
-                RunInfoText = $"Bench config corrupted or unreadable ({_benchLoadError}); hardware start blocked";
+                RunInfoText = Loc.F("Cycle.Err.BenchCorrupt", _benchLoadError);
                 OverallText = "ERROR";
                 SelectedTab = 0;
                 return;
@@ -755,7 +767,7 @@ public partial class MainViewModel
                 {
                     foreach (var problem in problems) Info("ERROR", "Hardware cycle test blocked: " + problem);
                     Info("ERROR", $"Complete and confirm the power and relay wiring map in {BenchPath} before a hardware run.");
-                    RunInfoText = "Power & relay wiring mapping is missing or unconfirmed; cannot start hardware run (see execution log)";
+                    RunInfoText = Loc.T("Cycle.Err.WiringMissing");
                     OverallText = "ERROR";
                     SelectedTab = 0;
                     return;
@@ -763,7 +775,7 @@ public partial class MainViewModel
                 if (!ConfirmHardwareStart(plan, rounds, enabled, useDmcPower))
                 {
                     Info("WARN", "Hardware cycle test was not started: the operator did not confirm the wiring map.");
-                    RunInfoText = "Wiring mapping unconfirmed; cycle test not started";
+                    RunInfoText = Loc.T("Cycle.Err.WiringUnconfirmed");
                     OverallText = "—";
                     return;
                 }
@@ -852,7 +864,7 @@ public partial class MainViewModel
             StepRemainingTimeText = FormatHourMin(total);
             clock.Start();
             _cycleTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Normal, (_, _) => UpdateCycleClock(clock, total), _ui);
-            RunInfoText = $"Cycle Test · {plan.Name} · {rounds} rounds{(scale > 1 ? $" · Time Scale {scale:0.###}x" : "")}";
+            RunInfoText = Loc.F("Cycle.Run.Started", plan.Name, rounds, scale > 1 ? Loc.F("Cycle.Run.TimeScaleSuffix", scale) : "");
             ct.ThrowIfCancellationRequested();
             cycleOwnsSupply = true;
             summary = await Task.Run(() => runner.RunAsync(plan, sequences, cycleStations, options, ct), CancellationToken.None);
@@ -922,7 +934,7 @@ public partial class MainViewModel
                     station.AbortRunningStep();
                     if (station.Overall != "Running") continue;
                     station.Overall = summary is null ? OverallText : station.FailCount > 0 ? "FAIL" : summary.Overall;
-                    station.CurrentStep = summary is { Aborted: true } ? "Cycle Aborted" : "Cycle Finished";
+                    station.CurrentStep = Loc.T(summary is { Aborted: true } ? "Cycle.StationAborted" : "Cycle.StationFinished");
                     station.BatchPercent = summary is { Aborted: false, Error.Length: 0 } ? 100 : station.BatchPercent;
                     station.BatchPercentText = $"{station.BatchPercent:0}%";
                     SyncStationState(station);
@@ -934,25 +946,25 @@ public partial class MainViewModel
                     {
                         "PARTIAL" => (summary.NotExecutedSteps > 0, summary.IncompletePhases > 0) switch
                         {
-                            (true, true) => $"{summary.NotExecutedSteps} steps skipped (missing info) and {summary.IncompletePhases} station phases did not finish first pass (PARTIAL)",
-                            (true, false) => "Executed steps passed, but some steps were skipped due to missing bench info (PARTIAL)",
-                            (false, true) => $"Executed steps passed, but {summary.IncompletePhases} station phases did not finish first pass within dwell time (PARTIAL)",
-                            _ => "Partial Completion (PARTIAL)",
+                            (true, true) => Loc.F("Cycle.Result.PartialBoth", summary.NotExecutedSteps, summary.IncompletePhases),
+                            (true, false) => Loc.T("Cycle.Result.PartialMissing"),
+                            (false, true) => Loc.F("Cycle.Result.PartialIncomplete", summary.IncompletePhases),
+                            _ => Loc.T("Cycle.Result.Partial"),
                         },
-                        "ABORT" => "Operator Aborted",
-                        "N/A" => "No Steps Executed",
+                        "ABORT" => Loc.T("Cycle.Result.Aborted"),
+                        "N/A" => Loc.T("Cycle.Result.NA"),
                         var other => other,
                     };
-                    RunInfoText = $"Cycle test finished · {summary.RoundsCompleted} / {summary.RoundsPlanned} rounds · {result} · PASS {summary.PassSteps} · FAIL {summary.FailSteps}" +
-                                  (summary.NotExecutedSteps > 0 ? $" · Missing Info Skipped {summary.NotExecutedSteps}" : "") +
-                                  (summary.IncompletePhases > 0 ? $" · Incomplete 1st Pass {summary.IncompletePhases}" : "") +
-                                  $" · Elapsed {FormatElapsed(clock.Elapsed)} · Log {summary.LogDirectory}";
+                    RunInfoText = Loc.F("Cycle.Run.FinishedSummary", summary.RoundsCompleted, summary.RoundsPlanned, result, summary.PassSteps, summary.FailSteps) +
+                                  (summary.NotExecutedSteps > 0 ? Loc.F("Cycle.Run.MissingSkippedSuffix", summary.NotExecutedSteps) : "") +
+                                  (summary.IncompletePhases > 0 ? Loc.F("Cycle.Run.IncompletePassSuffix", summary.IncompletePhases) : "") +
+                                  Loc.F("Cycle.Run.ElapsedLogSuffix", FormatElapsed(clock.Elapsed), summary.LogDirectory);
                     BatchPercent = summary is { Aborted: false, Error.Length: 0 } ? 100 : BatchPercent;
                     BatchPercentText = $"{BatchPercent:0}%";
                 }
                 if (!shutdownSucceeded)
                 {
-                    RunInfoText += " · Hardware shutdown incomplete";
+                    RunInfoText += Loc.T("Run.HardwareShutdownIncomplete");
                     OverallText = "ERROR";
                     if (summary is not null)
                         summary.Error = (summary.Error.Length > 0 ? summary.Error + " | " : "") + "Hardware shutdown incomplete.";
@@ -1092,15 +1104,15 @@ public partial class MainViewModel
             _memoryWatchdog.MaybeCompactBetweenRounds();
         }
         var phase = state.Phase;
-        CycleRoundText = $"Round {state.Round} / {state.TotalRounds}";
+        CycleRoundText = Loc.F("Progress.RoundOfTotal", state.Round, state.TotalRounds);
         CyclePhaseText = $"{phase.Step}（{state.PhaseIndex} / {state.PhaseCount}）";
         CycleVoltageText = $"{phase.Voltage:0.###} V";
         _latestBusVolt = phase.Voltage;
         LiveVoltText = $"{phase.Voltage:0.00}";
         _ = PollLiveTelemetryAsync(force: true);
-        CycleWorkText = phase.Work ? "Work = ON (Work Sequence)" : "Work = OFF (Sleep Sequence)";
+        CycleWorkText = Loc.T(phase.Work ? "Cycle.WorkOn" : "Cycle.WorkOff");
         CycleLinesText = phase.LinesText;
-        foreach (var station in _runStations) station.CurrentStep = $"Stage {phase.Step} · {(phase.Work ? "Work" : "Sleep")}";
+        foreach (var station in _runStations) station.CurrentStep = Loc.F("Cycle.StationStage", phase.Step, Loc.T(phase.Work ? "Cycle.StageWork" : "Cycle.StageSleep"));
 
         var sleepFirstTotal = _cycleStageTotals.GetValueOrDefault(CycleStage.SleepEnter) > 0
             ? _cycleStageTotals.GetValueOrDefault(CycleStage.SleepEnter)
@@ -1123,9 +1135,9 @@ public partial class MainViewModel
             st.ActiveItemRunning = false;
             st.IsSleepingPhase = !phase.Work;
             st.ActiveGroupTitle = !phase.Work && _cycleSleepGroupNode is not null ? _cycleSleepGroupNode.Title : "";
-            st.Badge = !phase.Work ? "Sleep Prep" : "";
+            st.Badge = !phase.Work ? Loc.T("Cycle.Badge.SleepPrep") : "";
             st.StepCounterText = !phase.Work
-                ? $"0 / {Math.Max(0, st.StepTotal)} (Sleep)"
+                ? Loc.F("Cycle.Counter.Sleep", 0, Math.Max(0, st.StepTotal))
                 : $"0 / {Math.Max(0, st.StepTotal)}";
         }
         if (SelectedStation is { } sel && _stationCycleUi.ContainsKey(sel.Index))
@@ -1145,7 +1157,7 @@ public partial class MainViewModel
         if (_cycleState is { } state)
         {
             var (phaseTotal, remaining) = GetPhaseTiming(state);
-            CycleRemainingText = remaining > TimeSpan.Zero ? FormatRemaining(remaining) : "Time reached, waiting for current step";
+            CycleRemainingText = remaining > TimeSpan.Zero ? FormatRemaining(remaining) : Loc.T("Cycle.TimeReached");
             CurrentStepTotalTimeText = FormatStepHourMinute(phaseTotal);
             CurrentStepRemainingTimeText = FormatStepHourMinute(remaining);
         }
@@ -1158,12 +1170,12 @@ public partial class MainViewModel
 
         BatchPercent = total > TimeSpan.Zero ? Math.Clamp(elapsed / total * 100, 0, 99) : 0;
         BatchPercentText = $"{BatchPercent:0}%";
-        BatchProgressText = $"Cycle · {CycleRoundText} · Stage {CyclePhaseText} · {CycleVoltageText} · Dwell Left {CycleRemainingText} · Elapsed {FormatElapsed(elapsed)} / {FormatElapsed(total)}";
+        BatchProgressText = Loc.F("Cycle.BatchProgress", CycleRoundText, CyclePhaseText, CycleVoltageText, CycleRemainingText, FormatElapsed(elapsed), FormatElapsed(total));
         foreach (var station in _runStations)
         {
             station.BatchPercent = BatchPercent;
             station.BatchPercentText = BatchPercentText;
-            station.BatchProgressText = $"{CycleRoundText} · Stage {CyclePhaseText} · Left {CycleRemainingText}";
+            station.BatchProgressText = Loc.F("Cycle.StationProgress", CycleRoundText, CyclePhaseText, CycleRemainingText);
         }
     }
 
@@ -1243,24 +1255,24 @@ public partial class MainViewModel
         {
             case CycleStage.SleepRepeat:
                 var sleepPass = Math.Max(1, st.SleepPass);
-                station.CurrentStep = $"{phaseStep} · Sleep Loop (#{sleepPass}) · {item.Name}";
-                st.Badge = $"Loop · Pass #{sleepPass}";
+                station.CurrentStep = Loc.F("Cycle.Step.SleepLoop", phaseStep, sleepPass, item.Name);
+                st.Badge = Loc.F("Cycle.Badge.LoopPass", sleepPass);
                 st.StepCounterText = $"{stepPos} / {stageTotal} · #{sleepPass}";
                 break;
             case CycleStage.SleepEnter:
                 station.CurrentStep = $"{phaseStep} · {StageLabel(stage)} · {item.Name}";
-                st.Badge = "Sleep Entry";
-                st.StepCounterText = $"{stepPos} / {stageTotal} (Sleep)";
+                st.Badge = Loc.T("Cycle.Badge.SleepEntry");
+                st.StepCounterText = Loc.F("Cycle.Counter.Sleep", stepPos, stageTotal);
                 break;
             case CycleStage.Prepare:
                 station.CurrentStep = $"{phaseStep} · {StageLabel(stage)} · {item.Name}";
-                st.Badge = "Preparing";
-                st.StepCounterText = $"{stepPos} / {stageTotal} (Prep)";
+                st.Badge = Loc.T("Cycle.Badge.Preparing");
+                st.StepCounterText = Loc.F("Cycle.Counter.Prep", stepPos, stageTotal);
                 break;
             default:
                 var workPass = Math.Max(1, st.WorkPass);
-                station.CurrentStep = $"{phaseStep} · Work (#{workPass}) · {item.Name}";
-                st.Badge = workPass > 1 ? $"Pass #{workPass}" : "";
+                station.CurrentStep = Loc.F("Cycle.Step.WorkLoop", phaseStep, workPass, item.Name);
+                st.Badge = workPass > 1 ? Loc.F("Cycle.Badge.PassN", workPass) : "";
                 st.StepCounterText = $"{stepPos} / {stageTotal}";
                 break;
         }
@@ -1300,7 +1312,7 @@ public partial class MainViewModel
             if (stage == CycleStage.SleepRepeat)
             {
                 var pass = Math.Max(1, st.SleepPass);
-                station.CurrentStep = $"{_cycleState?.Phase.Step} · Sleep Loop (#{pass}) · {item.Name}";
+                station.CurrentStep = Loc.F("Cycle.Step.SleepLoop", _cycleState?.Phase.Step ?? "", pass, item.Name);
             }
         }
         if (result.Status == TestStatus.Pass) PassCount++;
