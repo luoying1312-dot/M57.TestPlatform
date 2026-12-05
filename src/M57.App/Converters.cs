@@ -6,19 +6,26 @@ using M57.Core.Models;
 
 namespace M57.App;
 
+/// <summary>
+/// 状态色。优先取 App.xaml 中的同名画刷，保证 XAML 和转换器用同一组颜色；
+/// 没有 Application（例如单元测试）时用相同数值的后备色。
+/// </summary>
 internal static class Palette
 {
-    public static readonly Brush Pass = Frozen(0x2E, 0x9E, 0x5B);
-    public static readonly Brush Fail = Frozen(0xD6, 0x45, 0x45);
-    public static readonly Brush Warn = Frozen(0xD9, 0x8E, 0x1F);
-    public static readonly Brush Running = Frozen(0x2F, 0x7E, 0xD8);
-    public static readonly Brush Idle = Frozen(0xB4, 0xBC, 0xC8);
-    public static readonly Brush Text = Frozen(0x1F, 0x29, 0x37);
-    public static readonly Brush Muted = Frozen(0x6B, 0x74, 0x80);
+    public static readonly Brush Pass = Resolve("PassBrush", 0x16, 0x73, 0x4A);
+    public static readonly Brush Fail = Resolve("FailBrush", 0xB5, 0x2C, 0x36);
+    public static readonly Brush Warn = Resolve("WarnBrush", 0x8A, 0x51, 0x0B);
+    public static readonly Brush Running = Resolve("RunBrush", 0x18, 0x5E, 0xAA);
+    public static readonly Brush Idle = Resolve("IdleBrush", 0x7B, 0x85, 0x94);
+    public static readonly Brush Text = Resolve("TextBrush", 0x17, 0x28, 0x3C);
+    public static readonly Brush Muted = Resolve("MutedBrush", 0x51, 0x61, 0x74);
 
-    private static Brush Frozen(byte r, byte g, byte b)
+    private static Brush Resolve(string key, byte r, byte g, byte b)
     {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        var color = Application.Current?.TryFindResource(key) is SolidColorBrush resource
+            ? resource.Color
+            : Color.FromRgb(r, g, b);
+        var brush = new SolidColorBrush(color);
         brush.Freeze();
         return brush;
     }
@@ -96,6 +103,60 @@ public sealed class ModuleLedBrushConverter : IValueConverter
             _ => LedIdle,
         }
         : LedIdle;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>测试状态 → Segoe MDL2 / Fluent 图标字符，让状态在颜色之外还有形状可辨。</summary>
+public sealed class StatusGlyphConverter : IValueConverter
+{
+    public const string Pass = "";    // CheckMark
+    public const string Fail = "";    // Cancel
+    public const string Running = ""; // Play
+    public const string Warn = "";    // Warning
+    public const string Idle = "";    // CircleRing
+
+    /// <summary>ConverterParameter="NoIdle" 时未执行状态不显示图标（LED 本身已表示空闲）。</summary>
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var idle = parameter as string == "NoIdle" ? string.Empty : Idle;
+        return value is TestStatus s
+            ? s switch
+            {
+                TestStatus.Pass => Pass,
+                TestStatus.Fail or TestStatus.Error => Fail,
+                TestStatus.Running => Running,
+                TestStatus.Warn or TestStatus.Aborted or TestStatus.Skipped => Warn,
+                _ => idle,
+            }
+            : idle;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>
+/// 明细表“结果”列显示文字：底层值保持 Pass / Fail / Warn / Record 不变（样式触发器按它判断），
+/// 界面上判定词统一大写，Record 按当前语言显示。
+/// </summary>
+public sealed class ResultTextConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => (value as string) switch
+    {
+        null => string.Empty,
+        "Pass" => "PASS",
+        "Fail" => "FAIL",
+        "Warn" => "WARN",
+        "Record" => M57.App.Localization.Loc.T("Result.Record"),
+        // 循环表“状态”列：底层值供 DataTrigger 着色，界面只翻译显示
+        "Run" => M57.App.Localization.Loc.T("Cycle.StepStatus.Run"),
+        "Unchecked" => M57.App.Localization.Loc.T("Cycle.StepStatus.Unchecked"),
+        "Missing Info" => M57.App.Localization.Loc.T("Cycle.StepStatus.MissingInfo"),
+        // 仪器探测状态：默认值来自 M57.Core 并写入台架配置文件，只在显示时翻译
+        "Not Probed" => M57.App.Localization.Loc.T("NiMax.Status.NotProbed"),
+        "Ready" => M57.App.Localization.Loc.T("Common.Ready"),
+        var s => s,
+    };
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

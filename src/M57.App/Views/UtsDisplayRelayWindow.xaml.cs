@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using M57.App.Localization;
 using M57.Core.Comm.Rsu;
 
 namespace M57.App.Views;
@@ -41,7 +42,7 @@ public partial class UtsDisplayRelayWindow : Window
         _fixedRsu = rsu ?? new LxiRsuClient(simulated: false);
         _isRunningProvider = () => false;
         RelayGrid.ItemsSource = _rows;
-        RefreshView("Loaded RSU matrix & live relay view");
+        RefreshView(Loc.T("Relay.LoadedView"));
     }
 
     public UtsDisplayRelayWindow(Func<LxiRsuClient?> rsuProvider, Func<bool> isRunningProvider)
@@ -50,7 +51,7 @@ public partial class UtsDisplayRelayWindow : Window
         _rsuProvider = rsuProvider ?? throw new ArgumentNullException(nameof(rsuProvider));
         _isRunningProvider = isRunningProvider ?? (() => false);
         RelayGrid.ItemsSource = _rows;
-        RefreshView("Loaded RSU matrix & live relay view");
+        RefreshView(Loc.T("Relay.LoadedView"));
     }
 
     private LxiRsuClient? CurrentRsu => _rsuProvider is not null ? _rsuProvider() : _fixedRsu;
@@ -60,20 +61,20 @@ public partial class UtsDisplayRelayWindow : Window
         if (_isRunningProvider())
         {
             rsu = CurrentRsu!;
-            blockReason = "Test is running; Display Relay is locked read-only (writes blocked during execution)";
+            blockReason = Loc.T("Relay.BlockRunning");
             return false;
         }
         var active = CurrentRsu;
         if (active is null)
         {
             rsu = null!;
-            blockReason = "No RSU device available";
+            blockReason = Loc.T("Relay.BlockNoRsu");
             return false;
         }
         if (!active.Simulated)
         {
             rsu = active;
-            blockReason = "Display Relay is read-only in live hardware mode; manual hardware relay toggling is blocked";
+            blockReason = Loc.T("Relay.BlockHardware");
             return false;
         }
         rsu = active;
@@ -87,7 +88,7 @@ public partial class UtsDisplayRelayWindow : Window
         var rsu = CurrentRsu;
         if (rsu is null)
         {
-            RsuStatusText.Text = "[Disconnected] No RSU instance available";
+            RsuStatusText.Text = Loc.T("Relay.Disconnected");
             if (statusNote is not null) LastFrameText.Text = statusNote;
             return;
         }
@@ -157,15 +158,15 @@ public partial class UtsDisplayRelayWindow : Window
         _rows.Add(new($"[M32X4@P{matrixPos}] CH1-6", chCells[0], chCells[1], chCells[2], chCells[3], chCells[4], chCells[5]));
 
         int onCount = namedStates.Count(kv => kv.Value);
-        string mode = _isRunningProvider() ? "Running · Read-Only" : "Hardware Read-Only";
-        RsuStatusText.Text = $"[{mode}] Boards: {rsu.CardPositions.Count} | Matrix Points: {rsu.MatrixMap.Count} | Active Relays: {onCount} | Sent Frames: {rsu.SentFrames.Count}";
+        string mode = _isRunningProvider() ? Loc.T("Relay.ModeRunning") : Loc.T("Relay.ModeHardware");
+        RsuStatusText.Text = Loc.F("Relay.StatusFormat", mode, rsu.CardPositions.Count, rsu.MatrixMap.Count, onCount, rsu.SentFrames.Count);
 
         if (statusNote is not null)
         {
             string lastHex = rsu.SentFrames.LastOrDefault() is { } frame
                 ? BitConverter.ToString(frame).Replace('-', ' ')
                 : "-";
-            LastFrameText.Text = $"{statusNote} | Last Frame: {lastHex}";
+            LastFrameText.Text = Loc.F("Relay.LastFrameFormat", statusNote, lastHex);
         }
     }
 
@@ -193,11 +194,11 @@ public partial class UtsDisplayRelayWindow : Window
         try
         {
             string result = await rsu.ExecuteNamedSwitchAsync(cmd, SelectedSlotIndex);
-            RefreshView($"Executed [{cmd}] (Slot {SelectedSlotIndex + 1}): {result}");
+            RefreshView(Loc.F("Relay.ExecutedSwitch", cmd, SelectedSlotIndex + 1, result));
         }
         catch (Exception ex)
         {
-            RefreshView($"Execute [{cmd}] failed: {ex.Message}");
+            RefreshView(Loc.F("Relay.ExecuteFailed", cmd, ex.Message));
         }
     }
 
@@ -215,11 +216,11 @@ public partial class UtsDisplayRelayWindow : Window
         try
         {
             await rsu.SetMatrixChannelAsync(pos, ch, nextBus);
-            RefreshView($"M32X4 P{pos}-CH{ch} switched to {(nextBus == 0 ? "OPEN(0)" : "Bus1")}");
+            RefreshView(Loc.F("Relay.MatrixSwitched", pos, ch, nextBus == 0 ? "OPEN(0)" : "Bus1"));
         }
         catch (Exception ex)
         {
-            RefreshView($"Toggle M32X4 P{pos}-CH{ch} failed: {ex.Message}");
+            RefreshView(Loc.F("Relay.MatrixFailed", pos, ch, ex.Message));
         }
     }
 
@@ -234,13 +235,13 @@ public partial class UtsDisplayRelayWindow : Window
         try
         {
             await rsu.ReleaseAllRelaysAsync(LxiCardType.M32X4, pos);
-            RefreshView($"Released all M32X4 (Pos={pos}) relays");
+            RefreshView(Loc.F("Relay.ReleasedAll", pos));
         }
         catch (Exception ex)
         {
-            RefreshView($"Release relays failed: {ex.Message}");
+            RefreshView(Loc.F("Relay.ReleaseFailed", ex.Message));
         }
     }
 
-    private void OnRefresh(object sender, RoutedEventArgs e) => RefreshView("Refreshed RSU live matrix & relay status");
+    private void OnRefresh(object sender, RoutedEventArgs e) => RefreshView(Loc.T("Relay.Refreshed"));
 }

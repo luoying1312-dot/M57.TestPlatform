@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using M57.App.Localization;
 using M57.App.ViewModels;
 using M57.Core.Comm.Instruments;
 using M57.Core.Models;
@@ -78,13 +79,13 @@ public partial class UtsNiMaxWindow : Window
     private void RefreshModeAndConflictBadges()
     {
         var warnings = _draft.ValidateStationBindings(_vm.Stations.Select(s => s.Enabled));
-        ConflictBadgeText.Text = warnings.Count == 0 ? "No Channel Conflicts" : $"{warnings.Count} Channel Conflict(s)";
+        ConflictBadgeText.Text = warnings.Count == 0 ? Loc.T("NiMax.NoConflicts") : Loc.F("NiMax.ConflictCount", warnings.Count);
         ConflictBadgeBorder.SetResourceReference(StyleProperty, warnings.Count == 0 ? "NiPassBadge" : "NiFailBadge");
 
         var enabledStations = _vm.Stations.Count(s => s.Enabled);
         var enabledInsts = _draft.NiMaxInstruments.Count(i => i.Enabled);
-        FooterSummaryText.Text = $"Enabled Instruments {enabledInsts}/{_draft.NiMaxInstruments.Count} · Enabled Stations {enabledStations}/6 · {(warnings.Count == 0 ? "No channel conflicts" : warnings[0])}";
-        FooterPathText.Text = $"34922A Mapping: {_draft.PowerConfigPath}";
+        FooterSummaryText.Text = Loc.F("NiMax.FooterSummary", enabledInsts, _draft.NiMaxInstruments.Count, enabledStations, warnings.Count == 0 ? Loc.T("NiMax.NoConflictsLower") : warnings[0]);
+        FooterPathText.Text = Loc.F("NiMax.FooterPath", _draft.PowerConfigPath);
     }
 
     private void RefreshDiscoveredResources(bool logToTrace)
@@ -111,7 +112,7 @@ public partial class UtsNiMaxWindow : Window
         var root = new NiMaxTreeNode
         {
             Icon = "🖥",
-            Title = "My System (UTS Bench)",
+            Title = Loc.T("NiMax.Tree.MySystem"),
             FontWeight = FontWeights.SemiBold,
             Kind = TreeNodeKind.Root,
         };
@@ -119,22 +120,22 @@ public partial class UtsNiMaxWindow : Window
         var devRoot = new NiMaxTreeNode
         {
             Icon = "📡",
-            Title = "Devices & Interfaces",
+            Title = Loc.T("NiMax.Tree.Devices"),
             FontWeight = FontWeights.SemiBold,
             Kind = TreeNodeKind.Category,
         };
 
-        var visaNode = new NiMaxTreeNode { Icon = "🔌", Title = "VISA / Network Instruments", Foreground = accent, Kind = TreeNodeKind.Category };
-        var serialNode = new NiMaxTreeNode { Icon = "🔗", Title = "Serial Devices (COM)", Foreground = accent, Kind = TreeNodeKind.Category };
-        var cardNode = new NiMaxTreeNode { Icon = "🎛", Title = "Cards & Chassis (DAQ/RSU)", Foreground = accent, Kind = TreeNodeKind.Category };
+        var visaNode = new NiMaxTreeNode { Icon = "🔌", Title = Loc.T("NiMax.Tree.VisaNet"), Foreground = accent, Kind = TreeNodeKind.Category };
+        var serialNode = new NiMaxTreeNode { Icon = "🔗", Title = Loc.T("NiMax.Tree.Serial"), Foreground = accent, Kind = TreeNodeKind.Category };
+        var cardNode = new NiMaxTreeNode { Icon = "🎛", Title = Loc.T("NiMax.Tree.Cards"), Foreground = accent, Kind = TreeNodeKind.Category };
 
         foreach (var inst in uts.NiMaxInstruments)
         {
             var leaf = new NiMaxTreeNode
             {
                 Icon = inst.Enabled ? "●" : "○",
-                Title = string.IsNullOrWhiteSpace(inst.Alias) ? "(Unnamed)" : inst.Alias,
-                Subtitle = string.IsNullOrWhiteSpace(inst.VisaResource) ? "[Unbound Addr]" : inst.VisaResource,
+                Title = string.IsNullOrWhiteSpace(inst.Alias) ? Loc.T("NiMax.Tree.Unnamed") : inst.Alias,
+                Subtitle = string.IsNullOrWhiteSpace(inst.VisaResource) ? Loc.T("NiMax.Tree.Unbound") : inst.VisaResource,
                 Foreground = inst.Enabled ? text : muted,
                 Kind = TreeNodeKind.Instrument,
                 Tag = inst,
@@ -155,7 +156,7 @@ public partial class UtsNiMaxWindow : Window
         var stationsRoot = new NiMaxTreeNode
         {
             Icon = "🏭",
-            Title = "Stations (MOD1 ~ MOD6)",
+            Title = Loc.T("NiMax.Tree.Stations"),
             FontWeight = FontWeights.SemiBold,
             Kind = TreeNodeKind.Category,
         };
@@ -174,7 +175,7 @@ public partial class UtsNiMaxWindow : Window
         var discoveredRoot = new NiMaxTreeNode
         {
             Icon = "🔍",
-            Title = $"Discovered Resources ({_discovered.Count})",
+            Title = Loc.F("NiMax.Tree.Discovered", _discovered.Count),
             FontWeight = FontWeights.SemiBold,
             IsExpanded = false,
             Kind = TreeNodeKind.Category,
@@ -274,7 +275,7 @@ public partial class UtsNiMaxWindow : Window
         {
             if (_selectedInstrument is null)
             {
-                PropHeaderText.Text = "Device Properties (Unselected)";
+                PropHeaderText.Text = Loc.T("NiMax.PropHeaderEmpty");
                 PropEnabledCheck.IsChecked = false;
                 PropAliasBox.Text = "";
                 PropTypeCombo.Text = "";
@@ -285,7 +286,7 @@ public partial class UtsNiMaxWindow : Window
                 return;
             }
 
-            PropHeaderText.Text = $"Device Properties — {_selectedInstrument.Alias}";
+            PropHeaderText.Text = Loc.F("NiMax.PropHeaderNamed", _selectedInstrument.Alias);
             PropEnabledCheck.IsChecked = _selectedInstrument.Enabled;
             PropAliasBox.Text = _selectedInstrument.Alias;
             PropTypeCombo.Text = _selectedInstrument.InstrumentType;
@@ -304,7 +305,7 @@ public partial class UtsNiMaxWindow : Window
     {
         if (_selectedInstrument is null)
         {
-            MessageBox.Show(this, "Select an instrument in the table or left device tree first.", "NI-MAX", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("NiMax.Msg.SelectInstrumentFirst"), "NI-MAX", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -327,7 +328,7 @@ public partial class UtsNiMaxWindow : Window
         var target = _selectedInstrument;
         if (target is null)
         {
-            MessageBox.Show(this, "Select an instrument to probe first.", "NI-MAX", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("NiMax.Msg.SelectToProbe"), "NI-MAX", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -412,7 +413,7 @@ public partial class UtsNiMaxWindow : Window
             InstrumentType = "VISA",
             VisaResource = string.IsNullOrWhiteSpace(PropResourceCombo.Text) ? "" : PropResourceCombo.Text.Trim(),
             ChannelOrSlot = "CH1",
-            StatusText = "Not Probed",
+            StatusText = Loc.T("NiMax.Status.NotProbed"),
         };
         _draft.NiMaxInstruments.Add(item);
         RefreshGridSafely(NiMaxGrid);
@@ -485,8 +486,8 @@ public partial class UtsNiMaxWindow : Window
         var initialDir = ResolveIniDirectory();
         var dlg = new OpenFileDialog
         {
-            Title = "Import 34922A.ini Station DMM Channel Mapping",
-            Filter = "INI Config File (*.ini)|*.ini|All Files (*.*)|*.*",
+            Title = Loc.T("NiMax.Dlg.ImportIniTitle"),
+            Filter = Loc.T("NiMax.Dlg.IniFilter"),
             InitialDirectory = initialDir,
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -498,8 +499,8 @@ public partial class UtsNiMaxWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Open 34922A.ini Channel Mapping File",
-            Filter = "INI Config File (*.ini)|*.ini|All Files (*.*)|*.*",
+            Title = Loc.T("NiMax.Dlg.OpenIniTitle"),
+            Filter = Loc.T("NiMax.Dlg.IniFilter"),
             InitialDirectory = ResolveIniDirectory(),
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -512,7 +513,7 @@ public partial class UtsNiMaxWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Failed to read INI file:\n{ex.Message}", "NI-MAX", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.F("NiMax.Msg.ReadIniFailed", ex.Message), "NI-MAX", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -523,7 +524,7 @@ public partial class UtsNiMaxWindow : Window
         var count = _draft.ImportStationBindingsFrom34922AIni(IniPreviewBox.Text);
         if (count == 0)
         {
-            MessageBox.Show(this, "No [DUT1]..[DUT6] channel mappings parsed from preview text.", "34922A.ini Parse", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.T("NiMax.Msg.NoDutMappingPreview"), Loc.T("NiMax.Msg.ParseIniTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (!string.IsNullOrWhiteSpace(IniPathBox.Text))
@@ -542,7 +543,7 @@ public partial class UtsNiMaxWindow : Window
             var count = _draft.ImportStationBindingsFrom34922AIni(content);
             if (count == 0)
             {
-                MessageBox.Show(this, "No [DUT1]..[DUT6] channel mapping sections found in file.", "Import 34922A.ini", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Loc.T("NiMax.Msg.NoDutMappingFile"), Loc.T("NiMax.Msg.ImportIniTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _draft.PowerConfigPath = filePath;
@@ -555,7 +556,7 @@ public partial class UtsNiMaxWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Failed to import 34922A.ini:\n{ex.Message}", "Import 34922A.ini", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.F("NiMax.Msg.ImportIniFailed", ex.Message), Loc.T("NiMax.Msg.ImportIniTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -614,13 +615,13 @@ public partial class UtsNiMaxWindow : Window
         var warnings = _draft.ValidateStationBindings(_vm.Stations.Select(s => s.Enabled));
         if (warnings.Count == 0)
         {
-            MessageBox.Show(this, "No Power, DMM, Collector, RSU, CAN, LIN, Switch, or DAQ conflicts across all enabled stations.",
-                "NI-MAX Conflict Check", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("NiMax.Msg.NoConflictsBody"),
+                Loc.T("NiMax.Msg.ConflictCheckTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
         {
             MessageBox.Show(this, string.Join("\n", warnings),
-                $"Found {warnings.Count} conflict(s)", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Loc.F("NiMax.Msg.FoundConflictsTitle", warnings.Count), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -629,8 +630,8 @@ public partial class UtsNiMaxWindow : Window
         RefreshDraft();
         var dlg = new SaveFileDialog
         {
-            Title = "Export NI-MAX & Bench Config",
-            Filter = "Bench Config (*.uts.json)|*.uts.json|JSON File (*.json)|*.json",
+            Title = Loc.T("NiMax.Dlg.ExportTitle"),
+            Filter = Loc.T("NiMax.Dlg.ExportFilter"),
             FileName = string.IsNullOrWhiteSpace(_draft.SelectedTestConfigPath)
                 ? "bench_config.uts.json"
                 : Path.GetFileName(_draft.SelectedTestConfigPath),
@@ -646,7 +647,7 @@ public partial class UtsNiMaxWindow : Window
         catch (Exception ex)
         {
             AppendTrace("ERR", $"Failed to export bench config: {ex.Message}");
-            MessageBox.Show(this, "Failed to export bench config:\n" + ex.Message, "NI-MAX", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, Loc.F("NiMax.Msg.ExportFailed", ex.Message), "NI-MAX", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -741,11 +742,11 @@ public partial class UtsNiMaxWindow : Window
         if (warnings.Count > 0)
         {
             var res = MessageBox.Show(this,
-                $"Detected {warnings.Count} instrument/channel binding conflicts on enabled stations:\n\n" +
-                string.Join("\n", warnings.Take(8)) +
-                (warnings.Count > 8 ? $"\n... and {warnings.Count} total" : "") +
-                "\n\nSave and close anyway?",
-                "Station Binding Conflict Warning",
+                Loc.F("NiMax.Msg.ApplyConflictBody",
+                    warnings.Count,
+                    string.Join("\n", warnings.Take(8)),
+                    warnings.Count > 8 ? Loc.F("NiMax.Msg.MoreConflicts", warnings.Count) : ""),
+                Loc.T("NiMax.Msg.ApplyConflictTitle"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             if (res != MessageBoxResult.Yes) return;

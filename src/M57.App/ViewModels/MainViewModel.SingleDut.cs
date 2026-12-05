@@ -1,3 +1,4 @@
+using M57.App.Localization;
 using M57.Core.Models;
 using M57.Core.Scripts;
 
@@ -8,7 +9,7 @@ public partial class MainViewModel
     public bool SingleDutEcuConnected => Hub.EcuConnected;
     public bool SingleDutAgentConnected => Hub.AgentConnected;
 
-    public string SingleDutEcuStatusDetail => SingleDutEcuConnected ? $"ECU Connected · {Hub.EcuEndpoint}" : "ECU Disconnected";
+    public string SingleDutEcuStatusDetail => SingleDutEcuConnected ? Loc.F("Conn.EcuConnectedEndpoint", Hub.EcuEndpoint) : Loc.T("Conn.EcuDisconnected");
     public string SingleDutAgentStatusText => SingleDutAgentConnected && Hub.Agent.Version.Length > 0 ? $"Agent {Hub.Agent.Version}" : "Agent";
     public bool SingleDutAgentVersionMismatch => SingleDutAgentConnected && Hub.Agent.Version.Length > 0 &&
         SelectedProfile?.Agent.ExpectedVersion is { Length: > 0 } expected &&
@@ -18,10 +19,10 @@ public partial class MainViewModel
     {
         get
         {
-            if (!SingleDutAgentConnected) return "Agent Disconnected";
-            var version = Hub.Agent.Version.Length == 0 ? "Unknown" : Hub.Agent.Version;
-            var detail = $"Agent Connected · {Hub.Agent.Host}:{Hub.Agent.Port} · Version {version}";
-            return SingleDutAgentVersionMismatch ? $"{detail} · Expected {SelectedProfile!.Agent.ExpectedVersion}" : detail;
+            if (!SingleDutAgentConnected) return Loc.T("Conn.AgentDisconnected");
+            var version = Hub.Agent.Version.Length == 0 ? Loc.T("Common.Unknown") : Hub.Agent.Version;
+            var detail = Loc.F("Conn.AgentConnectedDetail", Hub.Agent.Host, Hub.Agent.Port, version);
+            return SingleDutAgentVersionMismatch ? Loc.F("Conn.AgentExpectedVersion", detail, SelectedProfile!.Agent.ExpectedVersion!) : detail;
         }
     }
 

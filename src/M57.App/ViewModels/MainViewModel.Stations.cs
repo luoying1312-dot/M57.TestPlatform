@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using M57.App.Localization;
 using M57.Core.Engine;
 using M57.Core.Models;
 using M57.Core.Simulation;
@@ -38,7 +39,7 @@ public partial class MainViewModel
     public ObservableCollection<StationMatrixRow> StationMatrix { get; } = new();
     [ObservableProperty] private StationViewModel? _selectedStation;
     [ObservableProperty] private string _stationSummary = "";
-    [ObservableProperty] private string _selectedMatrixCellDetail = M57.App.Localization.Loc.T("Matrix.DetailHint");
+    [ObservableProperty] private string _selectedMatrixCellDetail = string.Empty;
 
     internal M57.Core.Comm.Rsu.LxiRsuClient ActiveDisplayRsu =>
         IsDv ? (StationHub(SelectedStation)?.Rsu ?? _stationManager?.Stations.FirstOrDefault()?.Hub.Rsu ?? Hub.Rsu) : Hub.Rsu;
@@ -84,7 +85,7 @@ public partial class MainViewModel
         OverallText = "—";
         BatchPercent = 0;
         BatchPercentText = "0%";
-        BatchProgressText = "Ready";
+        BatchProgressText = Loc.T("Status.Ready");
         RunInfoText = "";
         CurrentItemText = "";
         _lastRun = null;
@@ -253,8 +254,9 @@ public partial class MainViewModel
                 Cells = cells,
             });
         }
+        // 有测试项时详情栏留空收起，选中单元格后再显示；没有测试项时才提示原因。
         SelectedMatrixCellDetail = steps.Count > 0
-            ? M57.App.Localization.Loc.T("Matrix.DetailHint")
+            ? string.Empty
             : M57.App.Localization.Loc.T(IsDv ? "Matrix.NoDvSteps" : "Matrix.SingleStationActive");
     }
 
@@ -292,7 +294,7 @@ public partial class MainViewModel
         {
             if (SelectedProfile is null) return "";
             var problem = StationManager.FindEcuAddressProblem(Stations.Where(s => s.Enabled).Select(s => s.Config), SelectedProfile);
-            return problem is null ? "" : problem + "\nHardware parallel testing requires distinct DUT IPs; update addresses or disable unused stations.";
+            return problem is null ? "" : problem + Loc.T("Station.IpWarningSuffix");
         }
     }
 
@@ -488,7 +490,7 @@ public partial class MainViewModel
         var other = run.Count - pass - fail - busy;
         StationSummary = M57.App.Localization.Loc.F("Status.EnabledStationsRound", enabledCount, Stations.Count, pass, fail) +
                          (unsaved > 0 ? $" · {M57.App.Localization.Loc.F("Status.UnsavedRuns", unsaved)}" : "") +
-                         (other > 0 ? $" · Warn/Skip {other}" : "") + $" · Running {busy}";
+                         (other > 0 ? $" · {Loc.F("Status.WarnSkipCount", other)}" : "") + $" · {Loc.F("Status.RunningCount", busy)}";
         if (!IsDv) return;
         PassCount = run.Sum(s => s.PassCount);
         FailCount = run.Sum(s => s.FailCount);

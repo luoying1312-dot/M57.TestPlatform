@@ -20,36 +20,37 @@
             <Setter Property="Margin" Value="0,0,4,0" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="3" />
-            <Setter Property="Background" Value="#FBE7E7" />
-            <Setter Property="BorderBrush" Value="#E6B5B5" />
-            <Setter Property="TextElement.Foreground" Value="#991B1B" />
+            <Setter Property="Background" Value="{StaticResource Ui.Brush.FailSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.FailBorder}" />
+            <Setter Property="TextElement.Foreground" Value="{StaticResource FailBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding EthOnlineCount}" Value="1">
-                    <Setter Property="Background" Value="#FFF1D6" />
-                    <Setter Property="BorderBrush" Value="#DFC892" />
-                    <Setter Property="TextElement.Foreground" Value="#854D0E" />
+                    <Setter Property="Background" Value="{StaticResource Ui.Brush.WarnSurface}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.WarnBorder}" />
+                    <Setter Property="TextElement.Foreground" Value="{StaticResource WarnBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding EthOnlineCount}" Value="2">
-                    <Setter Property="Background" Value="#FFF1D6" />
-                    <Setter Property="BorderBrush" Value="#DFC892" />
-                    <Setter Property="TextElement.Foreground" Value="#854D0E" />
+                    <Setter Property="Background" Value="{StaticResource Ui.Brush.WarnSurface}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.WarnBorder}" />
+                    <Setter Property="TextElement.Foreground" Value="{StaticResource WarnBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding EthOnlineCount}" Value="3">
-                    <Setter Property="Background" Value="#E3F2E8" />
-                    <Setter Property="BorderBrush" Value="#B5D5C2" />
-                    <Setter Property="TextElement.Foreground" Value="#166534" />
+                    <Setter Property="Background" Value="{StaticResource Ui.Brush.PassSurface}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.PassBorder}" />
+                    <Setter Property="TextElement.Foreground" Value="{StaticResource PassBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Enabled}" Value="False">
-                    <Setter Property="Background" Value="#EAEDF1" />
+                    <Setter Property="Background" Value="{StaticResource Ui.Brush.DisabledBackground}" />
                     <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-                    <Setter Property="TextElement.Foreground" Value="#525D6B" />
+                    <Setter Property="TextElement.Foreground" Value="{StaticResource Ui.Brush.DisabledForeground}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- 只读遥测值：无边框的浅底色，避免看起来像可输入的文本框。 -->
         <Style x:Key="TelemetryBox" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource Ui.Brush.SurfaceSubtle}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{StaticResource Ui.Brush.NeutralSurface}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="{StaticResource Ui.Radius.Control}" />
             <Setter Property="Height" Value="26" />
             <Setter Property="Padding" Value="7,0" />
@@ -175,7 +176,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Border.Style>
-                                    <TextBlock Text="{Binding Result, Mode=OneWay}" Style="{StaticResource CellText}"
+                                    <TextBlock Text="{Binding Result, Mode=OneWay, Converter={StaticResource Ui.Converter.ResultText}}" Style="{StaticResource CellText}"
                                                Margin="0" FontFamily="Microsoft YaHei UI" FontWeight="SemiBold" />
                                 </Border>
                             </DataTemplate>
@@ -190,32 +191,32 @@
             <Border CornerRadius="4" Margin="3,3" Padding="6,0" BorderThickness="1" ToolTip="{Binding CellToolTip}">
                 <Border.Style>
                     <Style TargetType="Border">
-                        <Setter Property="Background" Value="#F6F8FB" />
-                        <Setter Property="BorderBrush" Value="#DCE2EC" />
+                        <Setter Property="Background" Value="{StaticResource Ui.Brush.SurfaceSubtle}" />
+                        <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.GridLine}" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding EffectiveStatus}" Value="Pass">
-                                <Setter Property="Background" Value="#EEF9F2" />
-                                <Setter Property="BorderBrush" Value="#B9E4C9" />
+                                <Setter Property="Background" Value="{StaticResource Ui.Brush.PassSurface}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.PassBorder}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding EffectiveStatus}" Value="Fail">
-                                <Setter Property="Background" Value="#FDF0F0" />
-                                <Setter Property="BorderBrush" Value="#F1B7B7" />
+                                <Setter Property="Background" Value="{StaticResource Ui.Brush.FailSurface}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.FailBorder}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding EffectiveStatus}" Value="Error">
-                                <Setter Property="Background" Value="#FDF0F0" />
-                                <Setter Property="BorderBrush" Value="#F1B7B7" />
+                                <Setter Property="Background" Value="{StaticResource Ui.Brush.FailSurface}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.FailBorder}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding EffectiveStatus}" Value="Warn">
-                                <Setter Property="Background" Value="#FFF8EB" />
-                                <Setter Property="BorderBrush" Value="#F3D192" />
+                                <Setter Property="Background" Value="{StaticResource Ui.Brush.WarnSurface}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.WarnBorder}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding EffectiveStatus}" Value="Running">
-                                <Setter Property="Background" Value="#EDF5FE" />
-                                <Setter Property="BorderBrush" Value="#A9CCF5" />
+                                <Setter Property="Background" Value="{StaticResource Ui.Brush.RunSurface}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.RunBorder}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Enabled}" Value="False">
-                                <Setter Property="Background" Value="#F4F5F7" />
-                                <Setter Property="BorderBrush" Value="#E2E6EC" />
+                                <Setter Property="Background" Value="{StaticResource Ui.Brush.SurfaceSubtle}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.GridLine}" />
                                 <Setter Property="Opacity" Value="0.6" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -232,29 +233,29 @@
                                TextTrimming="CharacterEllipsis">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#1E293B" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding EffectiveStatus}" Value="Fail">
-                                        <Setter Property="Foreground" Value="#B91C1C" />
+                                        <Setter Property="Foreground" Value="{StaticResource FailBrush}" />
                                         <Setter Property="FontWeight" Value="Bold" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding EffectiveStatus}" Value="Error">
-                                        <Setter Property="Foreground" Value="#B91C1C" />
+                                        <Setter Property="Foreground" Value="{StaticResource FailBrush}" />
                                         <Setter Property="FontWeight" Value="Bold" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding EffectiveStatus}" Value="Warn">
-                                        <Setter Property="Foreground" Value="#92400E" />
+                                        <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding EffectiveStatus}" Value="NotRun">
-                                        <Setter Property="Foreground" Value="#94A3B8" />
+                                        <Setter Property="Foreground" Value="{StaticResource Ui.Brush.TextTertiary}" />
                                         <Setter Property="FontWeight" Value="Normal" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding EffectiveStatus}" Value="Running">
                                         <Setter Property="Foreground" Value="{StaticResource RunBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Enabled}" Value="False">
-                                        <Setter Property="Foreground" Value="#94A3B8" />
+                                        <Setter Property="Foreground" Value="{StaticResource Ui.Brush.TextTertiary}" />
                                         <Setter Property="FontWeight" Value="Normal" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -298,51 +299,9 @@
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
                                     <TextBlock Text="{Binding DutLabel}" FontSize="10.5" FontWeight="SemiBold"
                                                VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <Ellipse Width="5.5" Height="5.5" Margin="0,0,2,0" VerticalAlignment="Center" ToolTip="T1-1 (P5)">
-                                        <Ellipse.Style>
-                                            <Style TargetType="Ellipse">
-                                                <Setter Property="Fill" Value="#DC2626" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding EthT1P5Online}" Value="True">
-                                                        <Setter Property="Fill" Value="#16A34A" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Enabled}" Value="False">
-                                                        <Setter Property="Fill" Value="#94A3B8" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Ellipse.Style>
-                                    </Ellipse>
-                                    <Ellipse Width="5.5" Height="5.5" Margin="0,0,2,0" VerticalAlignment="Center" ToolTip="T1-2 (P6)">
-                                        <Ellipse.Style>
-                                            <Style TargetType="Ellipse">
-                                                <Setter Property="Fill" Value="#DC2626" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding EthT1P6Online}" Value="True">
-                                                        <Setter Property="Fill" Value="#16A34A" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Enabled}" Value="False">
-                                                        <Setter Property="Fill" Value="#94A3B8" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Ellipse.Style>
-                                    </Ellipse>
-                                    <Ellipse Width="5.5" Height="5.5" VerticalAlignment="Center" ToolTip="TX (P7)">
-                                        <Ellipse.Style>
-                                            <Style TargetType="Ellipse">
-                                                <Setter Property="Fill" Value="#DC2626" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding EthTxOnline}" Value="True">
-                                                        <Setter Property="Fill" Value="#16A34A" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Enabled}" Value="False">
-                                                        <Setter Property="Fill" Value="#94A3B8" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Ellipse.Style>
-                                    </Ellipse>
+                                    <Ellipse Style="{StaticResource Ui.StationConnectionDot}" Tag="{Binding EthT1P5Online}" Margin="0,0,2,0" ToolTip="T1-1 (P5)" />
+                                    <Ellipse Style="{StaticResource Ui.StationConnectionDot}" Tag="{Binding EthT1P6Online}" Margin="0,0,2,0" ToolTip="T1-2 (P6)" />
+                                    <Ellipse Style="{StaticResource Ui.StationConnectionDot}" Tag="{Binding EthTxOnline}" ToolTip="TX (P7)" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -359,13 +318,12 @@
                     <Border x:Name="SingleDutEcuStatusBadge" Grid.Column="0"
                             Height="20" Margin="0,0,6,0" Padding="7,0"
                             CornerRadius="3" BorderThickness="1"
-                            Background="#F4F6F9" BorderBrush="#CBD5E1"
+                            Background="{StaticResource Ui.Brush.SurfaceSubtle}" BorderBrush="{StaticResource BorderBrush}"
                             ToolTip="{Binding SingleDutEcuStatusDetail}"
                             AutomationProperties.Name="{Binding SingleDutEcuStatusDetail}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,5,0"
-                                     Fill="{Binding SingleDutEcuConnected, Converter={StaticResource BoolBrush}}" />
-                            <TextBlock Text="ECU" FontSize="10.5" FontWeight="SemiBold" Foreground="#1E293B"
+                            <Ellipse Style="{StaticResource Ui.ConnectionDot}" Tag="{Binding SingleDutEcuConnected}" Margin="0,0,5,0" />
+                            <TextBlock Text="ECU" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
@@ -377,14 +335,14 @@
                             AutomationProperties.Name="{Binding SingleDutAgentStatusDetail}">
                         <Border.Style>
                             <Style TargetType="Border">
-                                <Setter Property="Background" Value="#F4F6F9" />
-                                <Setter Property="BorderBrush" Value="#CBD5E1" />
-                                <Setter Property="TextElement.Foreground" Value="#1E293B" />
+                                <Setter Property="Background" Value="{StaticResource Ui.Brush.SurfaceSubtle}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                <Setter Property="TextElement.Foreground" Value="{StaticResource TextBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding SingleDutAgentVersionMismatch}" Value="True">
-                                        <Setter Property="Background" Value="#FEF3C7" />
-                                        <Setter Property="BorderBrush" Value="#D97706" />
-                                        <Setter Property="TextElement.Foreground" Value="#92400E" />
+                                        <Setter Property="Background" Value="{StaticResource Ui.Brush.WarnSurface}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource Ui.Brush.WarnBorder}" />
+                                        <Setter Property="TextElement.Foreground" Value="{StaticResource WarnBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -394,8 +352,7 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Ellipse Grid.Column="0" Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,5,0"
-                                     Fill="{Binding SingleDutAgentConnected, Converter={StaticResource BoolBrush}}" />
+                            <Ellipse Grid.Column="0" Style="{StaticResource Ui.ConnectionDot}" Tag="{Binding SingleDutAgentConnected}" Margin="0,0,5,0" />
                             <TextBlock Grid.Column="1" Text="{Binding SingleDutAgentStatusText, Mode=OneWay, TargetNullValue=Agent}"
                                        FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" />
@@ -406,7 +363,7 @@
                            HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI, Microsoft YaHei UI" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <!-- 中英文快捷切换分段按钮 -->
-                    <Border Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Padding="2" Margin="0,0,12,0"
+                    <Border Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="2" Margin="0,0,12,0"
                             ToolTip="{loc:Tr Common.LangSwitchTooltip}">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="LangZhBtn" Content="中文" Command="{Binding SetLanguageChineseCommand}"
@@ -414,7 +371,7 @@
                                 <Button.Style>
                                     <Style TargetType="Button">
                                         <Setter Property="Background" Value="Transparent" />
-                                        <Setter Property="Foreground" Value="#475569" />
+                                        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
                                         <Setter Property="Template">
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="Button">
@@ -426,7 +383,7 @@
                                         </Setter>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsChinese, Source={x:Static loc:Loc.Instance}}" Value="True">
-                                                <Setter Property="Background" Value="#0284C7" />
+                                                <Setter Property="Background" Value="{StaticResource RunBrush}" />
                                                 <Setter Property="Foreground" Value="White" />
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -438,7 +395,7 @@
                                 <Button.Style>
                                     <Style TargetType="Button">
                                         <Setter Property="Background" Value="Transparent" />
-                                        <Setter Property="Foreground" Value="#475569" />
+                                        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
                                         <Setter Property="Template">
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="Button">
@@ -450,7 +407,7 @@
                                         </Setter>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsEnglish, Source={x:Static loc:Loc.Instance}}" Value="True">
-                                                <Setter Property="Background" Value="#0284C7" />
+                                                <Setter Property="Background" Value="{StaticResource RunBrush}" />
                                                 <Setter Property="Foreground" Value="White" />
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -459,7 +416,7 @@
                             </Button>
                         </StackPanel>
                     </Border>
-                    <TextBlock Text="{Binding CurrentUserDisplay}" FontSize="11" Foreground="#4B5563" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding CurrentUserDisplay}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -496,7 +453,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding BottomStatusText}" Foreground="White" FontWeight="SemiBold" FontSize="12"
                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,14,0" />
-                <TextBlock Grid.Column="1" Text="{Binding RunInfoText}" Foreground="#E8F1FC" FontSize="11"
+                <TextBlock Grid.Column="1" Text="{Binding RunInfoText}" Foreground="{StaticResource Ui.Brush.OnStatusMuted}" FontSize="11"
                            VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,14,0"
                            TextTrimming="CharacterEllipsis" ToolTip="{Binding RunInfoText}" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -769,9 +726,11 @@
                                 <TabItem.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Module 1" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
-                                            <Ellipse Fill="{Binding Module1TabStatus, Converter={StaticResource ModuleLedBrush}}" Stroke="#6B7280" StrokeThickness="0.8" />
-                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        <Grid Width="14" Height="14" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Module1TabStatus, Converter={StaticResource ModuleLedBrush}}" Stroke="{StaticResource MutedBrush}" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="{StaticResource Ui.Brush.LedGloss}" />
+                                            <TextBlock Text="{Binding Module1TabStatus, Converter={StaticResource Ui.Converter.StatusGlyph}, ConverterParameter=NoIdle}" Style="{StaticResource Ui.StatusGlyph}"
+                                                       Width="14" FontSize="7.5" Foreground="{StaticResource Ui.Brush.LedGlyph}" HorizontalAlignment="Center" />
                                         </Grid>
                                     </StackPanel>
                                 </TabItem.Header>
@@ -783,9 +742,11 @@
                                 <TabItem.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Module 2" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
-                                            <Ellipse Fill="{Binding Stations[1].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="#6B7280" StrokeThickness="0.8" />
-                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        <Grid Width="14" Height="14" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Stations[1].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="{StaticResource MutedBrush}" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="{StaticResource Ui.Brush.LedGloss}" />
+                                            <TextBlock Text="{Binding Stations[1].ModuleTabStatus, Converter={StaticResource Ui.Converter.StatusGlyph}, ConverterParameter=NoIdle}" Style="{StaticResource Ui.StatusGlyph}"
+                                                       Width="14" FontSize="7.5" Foreground="{StaticResource Ui.Brush.LedGlyph}" HorizontalAlignment="Center" />
                                         </Grid>
                                     </StackPanel>
                                 </TabItem.Header>
@@ -797,9 +758,11 @@
                                 <TabItem.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Module 3" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
-                                            <Ellipse Fill="{Binding Stations[2].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="#6B7280" StrokeThickness="0.8" />
-                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        <Grid Width="14" Height="14" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Stations[2].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="{StaticResource MutedBrush}" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="{StaticResource Ui.Brush.LedGloss}" />
+                                            <TextBlock Text="{Binding Stations[2].ModuleTabStatus, Converter={StaticResource Ui.Converter.StatusGlyph}, ConverterParameter=NoIdle}" Style="{StaticResource Ui.StatusGlyph}"
+                                                       Width="14" FontSize="7.5" Foreground="{StaticResource Ui.Brush.LedGlyph}" HorizontalAlignment="Center" />
                                         </Grid>
                                     </StackPanel>
                                 </TabItem.Header>
@@ -811,9 +774,11 @@
                                 <TabItem.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Module 4" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
-                                            <Ellipse Fill="{Binding Stations[3].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="#6B7280" StrokeThickness="0.8" />
-                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        <Grid Width="14" Height="14" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Stations[3].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="{StaticResource MutedBrush}" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="{StaticResource Ui.Brush.LedGloss}" />
+                                            <TextBlock Text="{Binding Stations[3].ModuleTabStatus, Converter={StaticResource Ui.Converter.StatusGlyph}, ConverterParameter=NoIdle}" Style="{StaticResource Ui.StatusGlyph}"
+                                                       Width="14" FontSize="7.5" Foreground="{StaticResource Ui.Brush.LedGlyph}" HorizontalAlignment="Center" />
                                         </Grid>
                                     </StackPanel>
                                 </TabItem.Header>
@@ -825,9 +790,11 @@
                                 <TabItem.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Module 5" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
-                                            <Ellipse Fill="{Binding Stations[4].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="#6B7280" StrokeThickness="0.8" />
-                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        <Grid Width="14" Height="14" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Stations[4].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="{StaticResource MutedBrush}" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="{StaticResource Ui.Brush.LedGloss}" />
+                                            <TextBlock Text="{Binding Stations[4].ModuleTabStatus, Converter={StaticResource Ui.Converter.StatusGlyph}, ConverterParameter=NoIdle}" Style="{StaticResource Ui.StatusGlyph}"
+                                                       Width="14" FontSize="7.5" Foreground="{StaticResource Ui.Brush.LedGlyph}" HorizontalAlignment="Center" />
                                         </Grid>
                                     </StackPanel>
                                 </TabItem.Header>
@@ -839,9 +806,11 @@
                                 <TabItem.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Module 6" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                        <Grid Width="13" Height="13" Margin="6,0,0,0" VerticalAlignment="Center">
-                                            <Ellipse Fill="{Binding Stations[5].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="#6B7280" StrokeThickness="0.8" />
-                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="#AAFFFFFF" />
+                                        <Grid Width="14" Height="14" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{Binding Stations[5].ModuleTabStatus, Converter={StaticResource ModuleLedBrush}, FallbackValue=#9CA3AF}" Stroke="{StaticResource MutedBrush}" StrokeThickness="0.8" />
+                                            <Ellipse Width="6" Height="3.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1.5,0,0" Fill="{StaticResource Ui.Brush.LedGloss}" />
+                                            <TextBlock Text="{Binding Stations[5].ModuleTabStatus, Converter={StaticResource Ui.Converter.StatusGlyph}, ConverterParameter=NoIdle}" Style="{StaticResource Ui.StatusGlyph}"
+                                                       Width="14" FontSize="7.5" Foreground="{StaticResource Ui.Brush.LedGlyph}" HorizontalAlignment="Center" />
                                         </Grid>
                                     </StackPanel>
                                 </TabItem.Header>
@@ -851,22 +820,16 @@
                             <!-- Tab 6: 6 工位总览（仅查看时显现头标） -->
                             <TabItem Header="{loc:Tr Main.Tab.SixStationOverview}" Style="{StaticResource SecondaryTabItem}" FontWeight="SemiBold">
                                 <DockPanel Background="{StaticResource WindowBrush}">
-                                    <Border DockPanel.Dock="Top" Background="White" Padding="12,7" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                                    <Border DockPanel.Dock="Top" Background="White" Padding="12,6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
-                                                <TextBlock Text="{loc:Tr Main.Overview.Title}" Style="{StaticResource SectionTitle}" Margin="0,0,0,1" />
-                                                <TextBlock Text="{loc:Tr Main.Overview.Subtitle}"
-                                                           Foreground="{StaticResource MutedBrush}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding StationSummary}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0" />
-                                                <Button Content="{loc:Tr Common.EnableAll}" Command="{Binding EnableAllStationsCommand}" Style="{StaticResource ToolButton}" Height="24" Padding="10,0"
-                                                        IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
-                                            </StackPanel>
+                                            <TextBlock Grid.Column="0" Text="{Binding StationSummary}" VerticalAlignment="Center" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+                                            <Button Grid.Column="1" Content="{loc:Tr Common.EnableAll}" Command="{Binding EnableAllStationsCommand}" Style="{StaticResource ToolButton}" Height="24" Padding="10,0" Margin="0"
+                                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
                                         </Grid>
                                     </Border>
                                     <Grid>
@@ -895,7 +858,7 @@
                                                                 <ControlTemplate.Triggers>
                                                                     <Trigger Property="IsSelected" Value="True">
                                                                         <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource RunBrush}" />
-                                                                        <Setter TargetName="Bd" Property="Background" Value="#F4F9FF" />
+                                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource Ui.Brush.RunSurface}" />
                                                                     </Trigger>
                                                                 </ControlTemplate.Triggers>
                                                             </ControlTemplate>
@@ -915,7 +878,7 @@
                                                                  <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center" ToolTip="{loc:Tr Main.Overview.EnableStationTip}"
                                                                            IsEnabled="{Binding DataContext.IsRunning, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource InverseBool}}" />
                                                                  <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Margin="5,0,0,0" VerticalAlignment="Center" />
-                                                                 <Ellipse Width="8" Height="8" Fill="{Binding EcuConnected, Converter={StaticResource BoolBrush}}" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="{loc:Tr Main.Overview.EcuOnlineTip}" />
+                                                                 <Ellipse Style="{StaticResource Ui.ConnectionDot}" Tag="{Binding EcuConnected}" Width="8" Height="8" Margin="6,0,0,0" ToolTip="{loc:Tr Main.Overview.EcuOnlineTip}" />
                                                              </StackPanel>
                                                              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                                                  <TextBlock Text="{Binding OverallLabel}" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"
@@ -969,17 +932,20 @@
                                         </ListBox>
                                         <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="{StaticResource WindowBrush}" />
                                         <DockPanel Grid.Row="2" Background="White">
-                                            <Border DockPanel.Dock="Top" Background="#F8FAFC" Padding="10,6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,1">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Grid.Column="0" Text="{loc:Tr Main.Overview.MatrixTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1" Text="{loc:Tr Main.Overview.MatrixHint}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" VerticalAlignment="Center" Margin="12,0,0,0" />
-                                                </Grid>
-                                            </Border>
-                                            <Border DockPanel.Dock="Bottom" Background="#F8FAFC" Padding="10,5" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                                            <!-- 单元格详情栏：选中单元格后才显示内容，空时收起。 -->
+                                            <Border DockPanel.Dock="Bottom" Background="{StaticResource Ui.Brush.SurfaceSubtle}" Padding="10,5" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding SelectedMatrixCellDetail}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding SelectedMatrixCellDetail}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
                                                 <TextBlock Text="{Binding SelectedMatrixCellDetail}" FontSize="11.5" Foreground="{StaticResource MutedBrush}"
                                                            TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedMatrixCellDetail}" />
                                             </Border>
@@ -1062,7 +1028,7 @@
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center"
                                                         DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
-                                                <TextBlock Text="{loc:Tr Main.Wave.Channel}" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" Margin="2,0,8,0" />
+                                                <TextBlock Text="{loc:Tr Main.Wave.Channel}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" Margin="2,0,8,0" />
                                                 <ListBox x:Name="WaveformChannelSelector"
                                                          ItemsSource="{Binding Stations}"
                                                          SelectedItem="{Binding SelectedStation, Mode=TwoWay}"
@@ -1082,24 +1048,26 @@
                                                             <Setter Property="Template">
                                                                 <Setter.Value>
                                                                     <ControlTemplate TargetType="ListBoxItem">
-                                                                        <Border x:Name="Pill" Background="#F1F5F9" BorderBrush="#CBD5E1"
+                                                                        <Border x:Name="Pill" Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource BorderBrush}"
                                                                                 BorderThickness="1" CornerRadius="4" Padding="10,4">
                                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                                                <Ellipse Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center"
-                                                                                         Fill="{Binding ModuleTabStatus, Converter={StaticResource StatusBrush}}" />
+                                                                                <TextBlock x:Name="Glyph" Style="{StaticResource Ui.StatusGlyph}" Margin="0,0,5,0"
+                                                                                           Text="{Binding ModuleTabStatus, Converter={StaticResource Ui.Converter.StatusGlyph}}"
+                                                                                           Foreground="{Binding ModuleTabStatus, Converter={StaticResource StatusBrush}}" />
                                                                                 <TextBlock x:Name="Lbl" Text="{Binding DutLabel}" FontSize="11.5" FontWeight="SemiBold"
-                                                                                           Foreground="#334155" VerticalAlignment="Center" />
+                                                                                           Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
                                                                             </StackPanel>
                                                                         </Border>
                                                                         <ControlTemplate.Triggers>
                                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                                <Setter TargetName="Pill" Property="Background" Value="#E0F2FE" />
-                                                                                <Setter TargetName="Pill" Property="BorderBrush" Value="#7DD3FC" />
+                                                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource AccentLightBrush}" />
+                                                                                <Setter TargetName="Pill" Property="BorderBrush" Value="{StaticResource Ui.Brush.RunBorder}" />
                                                                             </Trigger>
                                                                             <Trigger Property="IsSelected" Value="True">
-                                                                                <Setter TargetName="Pill" Property="Background" Value="#0284C7" />
-                                                                                <Setter TargetName="Pill" Property="BorderBrush" Value="#0369A1" />
+                                                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource RunBrush}" />
+                                                                                <Setter TargetName="Pill" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                                                                                 <Setter TargetName="Lbl" Property="Foreground" Value="White" />
+                                                                                <Setter TargetName="Glyph" Property="Foreground" Value="White" />
                                                                             </Trigger>
                                                                         </ControlTemplate.Triggers>
                                                                     </ControlTemplate>
@@ -1112,11 +1080,11 @@
 
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
                                                         DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
-                                                <TextBlock Text="{loc:Tr Main.Wave.Chamber}" Foreground="#4B5563" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{loc:Tr Main.Wave.Chamber}" Foreground="{StaticResource MutedBrush}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding LiveChamberTempText, StringFormat={}{0} ℃}" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center" />
-                                                <TextBlock Text="{loc:Tr Main.Wave.Humidity}" Foreground="#4B5563" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{loc:Tr Main.Wave.Humidity}" Foreground="{StaticResource MutedBrush}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding LiveHumidityText, StringFormat={}{0} %RH}" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center" />
-                                                <TextBlock Text="{loc:Tr Main.Wave.Cooling}" Foreground="#4B5563" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{loc:Tr Main.Wave.Cooling}" Foreground="{StaticResource MutedBrush}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding LiveCoolingTempText, Converter={StaticResource Ui.Converter.MissingTelemetryText}}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </DockPanel>
@@ -1129,7 +1097,7 @@
                                             <TextBlock Text="{Binding StatusText}" Margin="14,0,0,0" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
                                         </StackPanel>
                                         <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding SupplySummaryText}"
-                                                   Foreground="#0369A1" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                   Foreground="{StaticResource RunBrush}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                     </DockPanel>
 
                                     <!-- 左上：通道温度曲线（SoC / Sensor / Chamber） -->
@@ -1137,7 +1105,7 @@
                                         <DockPanel>
                                             <DockPanel DockPanel.Dock="Top">
                                                 <TextBlock DockPanel.Dock="Right" Text="{Binding TempSummaryText}" FontSize="11.5"
-                                                           Foreground="#334155" VerticalAlignment="Center" />
+                                                           Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
                                                 <TextBlock Text="{loc:Tr Main.Wave.TempCurve}" Style="{StaticResource SectionTitle}" />
                                             </DockPanel>
                                             <c:LineChart Series="{Binding TemperatureSeries}" Version="{Binding Version}" Unit="℃" MinSpan="10" />
@@ -1162,11 +1130,11 @@
                                                             <Border Margin="3" Padding="8,5" CornerRadius="4" BorderThickness="1">
                                                                 <Border.Style>
                                                                     <Style TargetType="Border">
-                                                                        <Setter Property="Background" Value="#F7F9FB" />
+                                                                        <Setter Property="Background" Value="{StaticResource Ui.Brush.SurfaceSubtle}" />
                                                                         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding IsAlarm}" Value="True">
-                                                                                <Setter Property="Background" Value="#FBE3E3" />
+                                                                                <Setter Property="Background" Value="{StaticResource Ui.Brush.FailSurface}" />
                                                                                 <Setter Property="BorderBrush" Value="{StaticResource FailBrush}" />
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
@@ -1202,49 +1170,16 @@
                                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                                                             DataContext="{Binding DataContext.SelectedStation, RelativeSource={RelativeSource AncestorType=Window}}">
                                                     <StackPanel Orientation="Horizontal" Margin="0,0,10,0" ToolTip="{Binding EthT1P5Endpoint}">
-                                                        <Ellipse Width="8" Height="8" Margin="0,0,4,0" VerticalAlignment="Center">
-                                                            <Ellipse.Style>
-                                                                <Style TargetType="Ellipse">
-                                                                    <Setter Property="Fill" Value="#DC2626" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding EthT1P5Online}" Value="True">
-                                                                            <Setter Property="Fill" Value="#16A34A" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Ellipse.Style>
-                                                        </Ellipse>
-                                                        <TextBlock Text="T1-1(P5)" FontSize="11" Foreground="#334155" VerticalAlignment="Center" />
+                                                        <Ellipse Style="{StaticResource Ui.ConnectionDot}" Tag="{Binding EthT1P5Online}" Width="8" Height="8" Margin="0,0,4,0" />
+                                                        <TextBlock Text="T1-1(P5)" FontSize="11" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                     <StackPanel Orientation="Horizontal" Margin="0,0,10,0" ToolTip="{Binding EthT1P6Endpoint}">
-                                                        <Ellipse Width="8" Height="8" Margin="0,0,4,0" VerticalAlignment="Center">
-                                                            <Ellipse.Style>
-                                                                <Style TargetType="Ellipse">
-                                                                    <Setter Property="Fill" Value="#DC2626" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding EthT1P6Online}" Value="True">
-                                                                            <Setter Property="Fill" Value="#16A34A" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Ellipse.Style>
-                                                        </Ellipse>
-                                                        <TextBlock Text="T1-2(P6)" FontSize="11" Foreground="#334155" VerticalAlignment="Center" />
+                                                        <Ellipse Style="{StaticResource Ui.ConnectionDot}" Tag="{Binding EthT1P6Online}" Width="8" Height="8" Margin="0,0,4,0" />
+                                                        <TextBlock Text="T1-2(P6)" FontSize="11" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                     <StackPanel Orientation="Horizontal" ToolTip="{Binding EthTxEndpoint}">
-                                                        <Ellipse Width="8" Height="8" Margin="0,0,4,0" VerticalAlignment="Center">
-                                                            <Ellipse.Style>
-                                                                <Style TargetType="Ellipse">
-                                                                    <Setter Property="Fill" Value="#DC2626" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding EthTxOnline}" Value="True">
-                                                                            <Setter Property="Fill" Value="#16A34A" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Ellipse.Style>
-                                                        </Ellipse>
-                                                        <TextBlock Text="TX(P7)" FontSize="11" Foreground="#334155" VerticalAlignment="Center" />
+                                                        <Ellipse Style="{StaticResource Ui.ConnectionDot}" Tag="{Binding EthTxOnline}" Width="8" Height="8" Margin="0,0,4,0" />
+                                                        <TextBlock Text="TX(P7)" FontSize="11" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                 </StackPanel>
                                                 <TextBlock Text="{loc:Tr Main.Wave.EthThroughput}" Style="{StaticResource SectionTitle}" />
@@ -1275,12 +1210,12 @@
                                                         <DataTemplate>
                                                             <DockPanel Margin="2,0" ToolTip="{Binding ToolTipText}">
                                                                 <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,3,0,0">
-                                                                    <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" Foreground="#334155" />
-                                                                    <TextBlock Text="{Binding SubText}" HorizontalAlignment="Center" FontSize="9.5" Foreground="{StaticResource MutedBrush}" />
+                                                                    <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                                                                    <TextBlock Text="{Binding SubText}" HorizontalAlignment="Center" FontSize="10" Foreground="{StaticResource MutedBrush}" />
                                                                 </StackPanel>
                                                                 <TextBlock DockPanel.Dock="Top" Text="{Binding ValueText}" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,3" />
                                                                 <ProgressBar Orientation="Vertical" Minimum="0" Maximum="100" Value="{Binding Value}" Width="24" MinHeight="40"
-                                                                             Foreground="{StaticResource RunBrush}" Background="#EEF1F5" BorderThickness="0" />
+                                                                             Foreground="{StaticResource RunBrush}" Background="{StaticResource Ui.Brush.NeutralSurface}" BorderThickness="0" />
                                                             </DockPanel>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
@@ -1452,9 +1387,7 @@
                                     <Border DockPanel.Dock="Top" Padding="10,6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
                                         <StackPanel Orientation="Horizontal">
                                             <Button Content="{loc:Tr Common.Refresh}" Command="{Binding RefreshHistoryCommand}" Style="{StaticResource ToolButton}" Height="24" Padding="10,0" />
-                                            <Button Content="{loc:Tr Main.History.ViewSelected}" Command="{Binding LoadHistoryCommand}" Style="{StaticResource ToolButton}" Height="24" Padding="10,0" />
-                                            <TextBlock Text="{loc:Tr Main.History.Hint}" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
-                                        </StackPanel>
+                                            <Button Content="{loc:Tr Main.History.ViewSelected}" Command="{Binding LoadHistoryCommand}" Style="{StaticResource ToolButton}" Height="24" Padding="10,0" />                                        </StackPanel>
                                     </Border>
                                     <DataGrid x:Name="HistoryGrid" ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistory}" BorderThickness="0" MouseDoubleClick="HistoryGrid_MouseDoubleClick">
                                         <DataGrid.Columns>
@@ -1569,7 +1502,7 @@
                                                 <DataGridTemplateColumn Header="{loc:Tr Common.Status}" Width="82">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
-                                                            <TextBlock Text="{Binding Status, Mode=OneWay}" FontWeight="SemiBold">
+                                                            <TextBlock Text="{Binding Status, Mode=OneWay, Converter={StaticResource Ui.Converter.ResultText}}" FontWeight="SemiBold">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource CellText}">
                                                                         <Setter Property="Foreground" Value="{StaticResource PassBrush}" />
@@ -1620,6 +1553,64 @@
                                AutomationProperties.Name="FigKey logo" />
                     </Border>
 
+                    <!-- 总判定：整个界面最醒目的元素，操作员隔着工位也能看清本轮结果 -->
+                    <Border x:Name="VerdictTile" DockPanel.Dock="Top" CornerRadius="6" Padding="12,10" Margin="0,0,0,10"
+                            AutomationProperties.Name="{Binding CurrentStatusDisplay}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding BottomStatusState}" Value="Running">
+                                        <Setter Property="Background" Value="{StaticResource RunBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding BottomStatusState}" Value="Pass">
+                                        <Setter Property="Background" Value="{StaticResource PassBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding BottomStatusState}" Value="Fail">
+                                        <Setter Property="Background" Value="{StaticResource FailBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding BottomStatusState}" Value="Paused">
+                                        <Setter Property="Background" Value="{StaticResource WarnBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" FontFamily="{StaticResource Ui.Font.Symbol}" FontSize="26" Foreground="White"
+                                       VerticalAlignment="Center" Margin="0,0,10,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="&#xEA3A;" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding BottomStatusState}" Value="Running">
+                                                <Setter Property="Text" Value="&#xE768;" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding BottomStatusState}" Value="Pass">
+                                                <Setter Property="Text" Value="&#xE73E;" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding BottomStatusState}" Value="Fail">
+                                                <Setter Property="Text" Value="&#xE711;" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding BottomStatusState}" Value="Paused">
+                                                <Setter Property="Text" Value="&#xE769;" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding CurrentStatusDisplay}" Foreground="White" FontSize="28" FontWeight="Bold"
+                                           FontFamily="Segoe UI, Microsoft YaHei UI" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Foreground="{StaticResource Ui.Brush.OnStatusMuted}" FontSize="11" FontWeight="SemiBold" Margin="1,1,0,0"
+                                           TextTrimming="CharacterEllipsis"><Run Text="PASS " /><Run Text="{Binding PassCount, Mode=OneWay}" /><Run Text=" · FAIL " /><Run Text="{Binding FailCount, Mode=OneWay}" /><Run Text=" · WARN " /><Run Text="{Binding WarnCount, Mode=OneWay}" /></TextBlock>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
                     <!-- 上方 5 个经典 LabVIEW 状态字段 -->
                     <StackPanel DockPanel.Dock="Top">
                         <TextBlock Text="{loc:Tr Main.Side.TestCase}" Style="{StaticResource TelemetryLabel}" />
@@ -1630,12 +1621,6 @@
                         <TextBlock Text="{loc:Tr Main.Side.CurrentStep}" Style="{StaticResource TelemetryLabel}" />
                         <Border Style="{StaticResource TelemetryBox}" Margin="0,0,0,6">
                             <TextBlock Text="{Binding CurrentStepCounterText}" Style="{StaticResource TelemetryValue}" />
-                        </Border>
-
-                        <TextBlock Text="{loc:Tr Main.Side.CurrentStatus}" Style="{StaticResource TelemetryLabel}" />
-                        <Border Style="{StaticResource TelemetryBox}" Margin="0,0,0,6">
-                            <TextBlock Text="{Binding CurrentStatusDisplay}" Style="{StaticResource TelemetryValue}" FontWeight="SemiBold"
-                                       Foreground="{Binding OverallText, Converter={StaticResource LevelBrush}}" />
                         </Border>
 
                         <TextBlock Text="{loc:Tr Main.Side.CurrentModule}" Style="{StaticResource TelemetryLabel}" />
@@ -1694,18 +1679,19 @@
                                                         <Setter Property="Background" Value="Transparent" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                                <Setter Property="Background" Value="#FFE600" />
+                                                                <Setter Property="Background" Value="{StaticResource Ui.Brush.CurrentItem}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
                                                 <DockPanel>
-                                                    <Ellipse Width="7" Height="7" DockPanel.Dock="Right" Margin="4,0,0,0" VerticalAlignment="Center"
-                                                             Fill="{Binding Status, Converter={StaticResource StatusBrush}}" />
+                                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Ui.StatusGlyph}" Margin="4,0,0,0"
+                                                               Text="{Binding Status, Converter={StaticResource Ui.Converter.StatusGlyph}}"
+                                                               Foreground="{Binding Status, Converter={StaticResource StatusBrush}}" />
                                                     <TextBlock Text="{Binding RuntimeBadge}" DockPanel.Dock="Right" Margin="4,0,2,0"
-                                                               FontSize="10.5" FontWeight="Bold" Foreground="#B91C1C" VerticalAlignment="Center"
+                                                               FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource FailBrush}" VerticalAlignment="Center"
                                                                Visibility="{Binding HasRuntimeBadge, Converter={StaticResource BoolVisible}}" />
-                                                    <TextBlock Text="{Binding Title}" FontSize="12" Foreground="#111827" TextTrimming="CharacterEllipsis">
+                                                    <TextBlock Text="{Binding Title}" FontSize="12" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Style.Triggers>
@@ -1744,10 +1730,10 @@
                                                         <Setter Property="Background" Value="Transparent" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsMultiSelected}" Value="True">
-                                                                <Setter Property="Background" Value="#D6E9FF" />
+                                                                <Setter Property="Background" Value="{StaticResource Ui.Brush.MultiSelect}" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                                <Setter Property="Background" Value="#FFE600" />
+                                                                <Setter Property="Background" Value="{StaticResource Ui.Brush.CurrentItem}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -1759,7 +1745,9 @@
                                                             <MenuItem Header="{loc:Tr Main.Side.RunThisItem}" Command="{Binding RunCommand}" CommandParameter="{Binding}" />
                                                         </ContextMenu>
                                                     </StackPanel.ContextMenu>
-                                                    <Ellipse Width="7" Height="7" Margin="4,0,4,0" VerticalAlignment="Center" Fill="{Binding Status, Converter={StaticResource StatusBrush}}" />
+                                                    <TextBlock Style="{StaticResource Ui.StatusGlyph}" Margin="2,0,3,0"
+                                                               Text="{Binding Status, Converter={StaticResource Ui.Converter.StatusGlyph}}"
+                                                               Foreground="{Binding Status, Converter={StaticResource StatusBrush}}" />
                                                     <TextBlock Text="{Binding Display}" ToolTip="{Binding Display}" VerticalAlignment="Center" FontSize="11.5"
                                                                MaxWidth="210" TextTrimming="CharacterEllipsis"
                                                                MouseLeftButtonDown="TestItem_MouseLeftButtonDown">

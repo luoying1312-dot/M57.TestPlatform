@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using M57.App.Localization;
 using M57.Core.Comm.Instruments;
 using M57.Core.Engine;
 using M57.Core.Models;
@@ -24,7 +25,7 @@ public partial class MainViewModel
     [ObservableProperty] private string _batchPercentText = "0.0 %";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BottomStatusText))]
-    private string _batchProgressText = "Ready";
+    private string _batchProgressText = Loc.T("Status.Ready");
 
     [ObservableProperty] private string _testStartText = "—";
     [ObservableProperty] private string _estimatedEndText = "—";
@@ -127,8 +128,8 @@ public partial class MainViewModel
         var elapsedText = FormatElapsed(elapsed);
         var hasTimeLimit = _batchDurationLimit > TimeSpan.Zero;
         var durationText = hasTimeLimit ? FormatElapsed(_batchDurationLimit) : "";
-        var timeText = hasTimeLimit ? $"Elapsed {elapsedText} / {durationText}" : $"Elapsed {elapsedText}";
-        var roundText = _batchRoundLimit > 0 ? $"Round {_batchRound} / {_batchRoundLimit}" : $"Round {_batchRound}";
+        var timeText = hasTimeLimit ? Loc.F("Progress.ElapsedOfTotal", elapsedText, durationText) : Loc.F("Progress.Elapsed", elapsedText);
+        var roundText = _batchRoundLimit > 0 ? Loc.F("Progress.RoundOfTotal", _batchRound, _batchRoundLimit) : Loc.F("Progress.Round", _batchRound);
         var done = _batchSingleDone;
         var total = _batchSteps;
         if (_batchIsDv)
@@ -138,15 +139,15 @@ public partial class MainViewModel
                 station.BatchPercent = CalculatePercent(station.Done, station.Total);
                 station.BatchPercentText = $"{station.BatchPercent:0}%";
                 var time = hasTimeLimit ? $"{elapsedText}/{durationText}" : elapsedText;
-                var round = _batchRoundLimit > 0 ? $"{_batchRound}/{_batchRoundLimit}" : $"Round {_batchRound}";
-                station.BatchProgressText = $"{time} · {round} · {station.Done}/{station.Total} steps";
+                var round = _batchRoundLimit > 0 ? $"{_batchRound}/{_batchRoundLimit}" : Loc.F("Progress.Round", _batchRound);
+                station.BatchProgressText = Loc.F("Progress.StationSteps", time, round, station.Done, station.Total);
             }
             done = _runStations.Sum(s => s.Done);
             total = _batchSteps * _runStations.Count;
         }
         BatchPercent = CalculatePercent(done, total);
         BatchPercentText = $"{BatchPercent:0.0} %";
-        BatchProgressText = $"{timeText} · {roundText} · Step {done} / {total}";
+        BatchProgressText = Loc.F("Progress.BatchStep", timeText, roundText, done, total);
         CurrentStepCounterText = $"{done} / {total}";
         StepTotalTimeText = hasTimeLimit ? FormatHourMin(_batchDurationLimit) : FormatHourMin(elapsed);
         if (completed)
@@ -482,14 +483,14 @@ public partial class MainViewModel
     }
 
     private static string RoundLabel(TestCycle cycle) => cycle.TotalRounds > 0
-        ? $"Round {cycle.Round} / {cycle.TotalRounds}"
-        : $"Round {cycle.Round}";
+        ? Loc.F("Progress.RoundOfTotal", cycle.Round, cycle.TotalRounds)
+        : Loc.F("Progress.Round", cycle.Round);
 
     private static string RunModeLabel(RunMode mode, string testKind) => mode switch
     {
-        RunMode.EeBatch => testKind == nameof(TestKind.EMC) ? "EMC Batch" : "EE Batch",
-        RunMode.PtBatch => "PT Batch",
-        RunMode.DvPvAuto => "DV/PV Auto",
-        _ => "Run Selected",
+        RunMode.EeBatch => Loc.T(testKind == nameof(TestKind.EMC) ? "RunMode.EmcBatch" : "RunMode.EeBatch"),
+        RunMode.PtBatch => Loc.T("RunMode.PtBatch"),
+        RunMode.DvPvAuto => Loc.T("RunMode.DvPvAuto"),
+        _ => Loc.T("RunMode.Selected"),
     };
 }

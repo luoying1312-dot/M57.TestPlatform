@@ -1,6 +1,7 @@
 using System.IO;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
+using M57.App.Localization;
 using M57.Core.Comm.Can;
 using M57.Core.Comm.Uds;
 using M57.Core.Engine;
@@ -55,9 +56,9 @@ public partial class MainViewModel
     }
 
     private string KindLabel => TestKinds.First(k => k.Kind == Project.TestKind).Label;
-    public string ScriptName => _script?.Name ?? "No Script Loaded";
+    public string ScriptName => _script?.Name ?? Loc.T("Script.NotLoaded");
     public string ScriptInfo => $"{SelectedProfile?.DisplayName} · {KindLabel}";
-    public string ScriptToolTip => _script is null ? "Click 🔄 Refresh in Config to load test sequence" : $"{_script.Path}\n{_script.Groups.Count} groups, {_script.Items.Count} steps";
+    public string ScriptToolTip => _script is null ? Loc.T("Script.LoadTip") : Loc.F("Script.InfoTip", _script.Path, _script.Groups.Count, _script.Items.Count);
 
     public string DefaultScriptPath(ProductProfile profile, TestKind kind) =>
         Path.Combine(ScriptsDir, ScriptTemplateWriter.DefaultFileName(profile, kind));
@@ -297,8 +298,8 @@ public partial class MainViewModel
         var current = _script?.Path;
         var dialog = new OpenFileDialog
         {
-            Title = "Load Test Sequence",
-            Filter = "Test Sequence (*.xlsx;*.xlsm;*.json)|*.xlsx;*.xlsm;*.json|All Files (*.*)|*.*",
+            Title = Loc.T("Script.Dlg.LoadTitle"),
+            Filter = Loc.T("Manual.OpenSeqFilter"),
             InitialDirectory = current is not null && Directory.Exists(Path.GetDirectoryName(current)) ? Path.GetDirectoryName(current) : TestSequenceDir,
         };
         if (dialog.ShowDialog() == true) await LoadScriptAsync(dialog.FileName);
@@ -322,7 +323,7 @@ public partial class MainViewModel
         if (IsRunning || _loading || IsShuttingDown) return Task.CompletedTask;
         if (_script is null)
         {
-            RunInfoText = "Click 🔄 Refresh in Config to load test sequence first";
+            RunInfoText = Loc.T("Script.Start.LoadFirst");
             Info("WARN", "No test sequence script loaded. Refresh and load a script in Config first.");
             return Task.CompletedTask;
         }
@@ -335,8 +336,8 @@ public partial class MainViewModel
                 SetPendingCycleScriptPath(powerPath);
             }
             var msg = File.Exists(powerPath)
-                ? "Power Config script selected but not loaded yet (or last refresh failed); click 🔄 Refresh in Config, or clear Power Config before running."
-                : $"Power Config script file not found: {powerPath}; re-select and refresh in Config, or clear it before running.";
+                ? Loc.T("Script.Start.PowerNotLoaded")
+                : Loc.F("Script.Start.PowerNotFound", powerPath);
             RunInfoText = msg;
             Info("WARN", msg);
             return Task.CompletedTask;
@@ -345,21 +346,21 @@ public partial class MainViewModel
         if (HasCycle) return RunCycleAsync();
         if (!int.TryParse(LoopCountText, out var count) || count < 0)
         {
-            RunInfoText = "Test rounds must be a non-negative integer (0 = unlimited)";
+            RunInfoText = Loc.T("Script.Start.RoundsInvalid");
             Info("WARN", "Enter a nonnegative whole number of rounds. Use 0 for unlimited rounds.");
             return Task.CompletedTask;
         }
         if (!double.TryParse(LoopDurationText, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
                 CultureInfo.InvariantCulture, out var minutes) || !double.IsFinite(minutes) || minutes < 0 || minutes >= TimeSpan.MaxValue.TotalMinutes)
         {
-            RunInfoText = "Test duration must be non-negative minutes (0 = unlimited)";
+            RunInfoText = Loc.T("Script.Start.DurationInvalid");
             Info("WARN", "Enter a nonnegative duration in minutes. Use 0 for unlimited duration.");
             return Task.CompletedTask;
         }
         var duration = TimeSpan.FromMinutes(minutes);
         if (count == 0 && duration == TimeSpan.Zero)
         {
-            RunInfoText = "Please set test duration or round count";
+            RunInfoText = Loc.T("Script.Start.SetDurationOrRounds");
             Info("WARN", "Set a duration limit or a round limit.");
             return Task.CompletedTask;
         }
@@ -380,7 +381,7 @@ public partial class MainViewModel
     /// <summary>调试单步用的设备连接：单 DUT 的连接，DV 类型下是选中工位的连接。</summary>
     private M57.Core.Engine.DeviceHub? DebugHub => IsDv ? StationHub(SelectedStation) : Hub;
 
-    public string DebugTarget => IsDv ? SelectedStation?.Name ?? "No station selected" : "Single DUT";
+    public string DebugTarget => IsDv ? SelectedStation?.Name ?? Loc.T("Script.NoStationSelected") : Loc.T("Script.SingleDut");
 
     internal M57.Core.Engine.TestEngine? ResolveDebugEngine(int? stationIndex) =>
         IsDv && stationIndex is int idx
@@ -403,18 +404,18 @@ public partial class MainViewModel
     {
         if (IsCycleRunning)
         {
-            blockReason = "Cycle test is running; manual/debug connect, transmit, and CAN close are blocked.";
+            blockReason = Loc.T("Script.Debug.CycleBlocked");
             return false;
         }
         var eng = ResolveDebugEngine(stationIndex);
         if (eng is { IsRunning: true, IsPaused: false })
         {
-            blockReason = "This station is running automatically; click Start in the Debug window to pause this station before debugging.";
+            blockReason = Loc.T("Script.Debug.StationRunning");
             return false;
         }
         if (IsRunning && eng is null)
         {
-            blockReason = "Test is running; stop or wait for the current run to finish.";
+            blockReason = Loc.T("Script.Debug.TestRunning");
             return false;
         }
         blockReason = "";
@@ -447,29 +448,29 @@ public partial class MainViewModel
         if (denial is not null)
             return new DebugEntry(false, null, denial);
         if (IsCycleRunning)
-            return new DebugEntry(false, null, "Cycle test is running; single-station Debug is blocked.");
+            return new DebugEntry(false, null, Loc.T("Debug.CycleBlocked"));
 
         var manager = IsDv ? _stationManager : null;
         int? index = IsDv ? stationIndex ?? SelectedStation?.Index ?? 0 : null;
         var runtime = index is int station ? manager?.GetStation(station) : null;
         var engine = IsDv ? runtime?.Engine : Engine;
         if (engine is null)
-            return new DebugEntry(false, null, "No station engine is available for Debug.");
+            return new DebugEntry(false, null, Loc.T("Script.Debug.NoEngine"));
 
         var paused = false;
         if (index is int idx)
         {
             if (manager is null || idx < 0 || idx >= Stations.Count)
-                return new DebugEntry(false, null, "Select a valid station before Debug.");
+                return new DebugEntry(false, null, Loc.T("Script.Debug.SelectValidStation"));
             if (engine.IsRunning)
             {
                 paused = await manager.PauseStationForDebugAsync(idx, ct).ConfigureAwait(true);
                 if (!paused)
-                    return new DebugEntry(false, null, "Could not pause this station for Debug.");
+                    return new DebugEntry(false, null, Loc.T("Script.Debug.PauseFailed"));
                 if (ReferenceEquals(manager, _stationManager))
                 {
                     Stations[idx].Overall = "Debug";
-                    Stations[idx].CurrentStep = "Single-Station Debug Paused";
+                    Stations[idx].CurrentStep = Loc.T("Debug.SingleStationPaused");
                 }
             }
         }
@@ -477,7 +478,7 @@ public partial class MainViewModel
         {
             paused = await engine.PauseForDebugAsync(ct).ConfigureAwait(true);
             if (!paused)
-                return new DebugEntry(false, null, "Could not pause the test for Debug.");
+                return new DebugEntry(false, null, Loc.T("Script.Debug.PauseTestFailed"));
         }
 
         var target = new DebugSessionTarget(runtime?.Hub ?? Hub, index, manager, paused);
@@ -503,8 +504,7 @@ public partial class MainViewModel
     {
         if (!TryGetDebugTarget(session, out var target))
         {
-            return new DebugReleaseResult(false,
-                "The station connection for this debug session is no longer the one that was opened. CAN was not closed. The station stays paused.");
+            return new DebugReleaseResult(false, Loc.T("Script.Debug.ReleaseMismatch"));
         }
         var release = await session.Engine.ReleaseDebugSessionAsync(
             session,
@@ -538,7 +538,7 @@ public partial class MainViewModel
             if (ReferenceEquals(manager, _stationManager) && idx < Stations.Count && engine.IsRunning && !engine.IsPaused)
             {
                 Stations[idx].Overall = "Running";
-                Stations[idx].CurrentStep = "Parallel Run Resumed";
+                Stations[idx].CurrentStep = Loc.T("Debug.ParallelResumed");
             }
             return;
         }
@@ -591,7 +591,7 @@ public partial class MainViewModel
         var failed = new TestResult { ItemId = item.Id, Name = item.Name, Status = TestStatus.Error };
         if (item.IsFigKeyStep && IsRunning)
         {
-            failed.Message = "Active test holds FigKey sequence resources. Stop the current test to use Manual.";
+            failed.Message = Loc.T("Script.Debug.FigKeyBusy");
             return failed;
         }
         if (!CanDebugStation(stationIndex, out var reason))
@@ -609,7 +609,7 @@ public partial class MainViewModel
         var hub = hubPinned ? pinnedHub : ResolveManualHub(stationIndex) ?? DebugHub;
         if (SelectedProfile is not { } profile || hub is null)
         {
-            failed.Message = "No device connection is available. Select a valid station first.";
+            failed.Message = Loc.T("Script.Debug.NoConnection");
             return failed;
         }
         hub.ConfigureInstruments(Project.Instruments, Project.Tooling);
@@ -628,7 +628,7 @@ public partial class MainViewModel
             }
             catch (Exception e)
             {
-                failed.Message = $"Failed to connect to target ECU: {e.Message}";
+                failed.Message = Loc.F("Script.Debug.ConnectEcuFailed", e.Message);
                 return failed;
             }
         }
@@ -641,12 +641,12 @@ public partial class MainViewModel
     {
         var text = (payload ?? "").Trim();
         if (string.IsNullOrWhiteSpace(text))
-            return (false, "Command cannot be empty");
+            return (false, Loc.T("Debug.CommandEmpty"));
         if (SelectedProfile is not { } profile)
-            return (false, "No device connection is available. Select a valid station first.");
+            return (false, Loc.T("Script.Debug.NoConnection"));
         var hub = hubPinned ? pinnedHub : ResolveManualHub(stationIndex) ?? DebugHub;
         if (hub is null)
-            return (false, hubPinned ? "The station connection for this debug session is not available." : "Device connection is not ready.");
+            return (false, Loc.T(hubPinned ? "Script.Debug.SessionUnavailable" : "Script.Debug.HubNotReady"));
 
         if (CanMessage.LooksLike(text))
         {
@@ -665,15 +665,15 @@ public partial class MainViewModel
             if (periodMs > 0)
             {
                 await Task.Run(() => bus.StartCyclic(channel, frame, periodMs), ct).ConfigureAwait(true);
-                return (true, $"CAN{channel} cyclic send started ({periodMs} ms)");
+                return (true, Loc.F("Script.Debug.CanCyclicStarted", channel, periodMs));
             }
             await Task.Run(() => bus.Send(channel, frame), ct).ConfigureAwait(true);
-            return (true, $"CAN{channel} single frame sent");
+            return (true, Loc.F("Script.Debug.CanSingleSent", channel));
         }
 
         var req = UdsClient.ParseHex(text);
         if (req.Length == 0)
-            return (false, "Hex command is empty");
+            return (false, Loc.T("Script.Debug.HexEmpty"));
         var project = BuildManualProject(stationIndex);
         if (!hub.IsConnectedTo(profile, project))
         {
@@ -681,9 +681,9 @@ public partial class MainViewModel
             OnUi(() => SyncManualStationState(stationIndex));
         }
         if (hub.Uds is null)
-            return (false, "ECU is not connected.");
+            return (false, Loc.T("Script.Debug.EcuNotConnected"));
         await Task.Run(() => hub.Uds.RequestAsync(req, ct), ct).ConfigureAwait(true);
-        return (true, "Direct send done");
+        return (true, Loc.T("Debug.DirectDone"));
     }
 
     private static Task ClosePinnedDebugCanAsync(DeviceHub? hub)
@@ -715,13 +715,13 @@ public partial class MainViewModel
     public async Task<string> DebugConnectEcuAsync()
     {
         if (!CanDebugStation(null, out var reason)) return reason;
-        if (SelectedProfile is not { } profile || DebugHub is not { } hub) return "No device connection is available. In DV mode, select a station first.";
+        if (SelectedProfile is not { } profile || DebugHub is not { } hub) return Loc.T("Script.Debug.NoConnDvSelect");
         try
         {
             await RunOnDebugStationAsync(null, () => Task.Run(() => hub.ConnectEcuAsync(profile, Project)));
-            return $"ECU connected: {hub.EcuEndpoint}";
+            return Loc.F("Script.Debug.EcuConnectedEndpoint", hub.EcuEndpoint);
         }
-        catch (Exception e) { return "Could not connect to ECU: " + e.Message; }
+        catch (Exception e) { return Loc.F("Script.Debug.CouldNotConnectEcu", e.Message); }
     }
 
     /// <summary>停止调试时开始的周期报文并关闭脚本用的 CAN 通道。</summary>

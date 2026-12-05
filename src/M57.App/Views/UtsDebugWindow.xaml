@@ -29,16 +29,16 @@
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Style.Triggers>
-                <Trigger Property="Text" Value="Pass">
+                <Trigger Property="Text" Value="PASS">
                     <Setter Property="Foreground" Value="{StaticResource PassBrush}" />
                 </Trigger>
-                <Trigger Property="Text" Value="Fail">
+                <Trigger Property="Text" Value="FAIL">
                     <Setter Property="Foreground" Value="{StaticResource FailBrush}" />
                 </Trigger>
                 <Trigger Property="Text" Value="Error">
                     <Setter Property="Foreground" Value="{StaticResource FailBrush}" />
                 </Trigger>
-                <Trigger Property="Text" Value="Warn">
+                <Trigger Property="Text" Value="WARN">
                     <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
                 </Trigger>
             </Style.Triggers>
@@ -88,12 +88,12 @@
                                       FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource FailBrush}"
                                       Margin="0,0,6,0"
                                       SelectionChanged="OnTargetModuleChanged">
-                                <ComboBoxItem Content="Module1" />
-                                <ComboBoxItem Content="Module2" />
-                                <ComboBoxItem Content="Module3" />
-                                <ComboBoxItem Content="Module4" />
-                                <ComboBoxItem Content="Module5" />
-                                <ComboBoxItem Content="Module6" />
+                                <ComboBoxItem Content="Module 1" />
+                                <ComboBoxItem Content="Module 2" />
+                                <ComboBoxItem Content="Module 3" />
+                                <ComboBoxItem Content="Module 4" />
+                                <ComboBoxItem Content="Module 5" />
+                                <ComboBoxItem Content="Module 6" />
                             </ComboBox>
 
                             <Button x:Name="BtnReload" Content="🔄" ToolTip="{loc:Tr Debug.ReloadTip}"
@@ -151,7 +151,7 @@
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="{loc:Tr Main.Col.Function}" Binding="{Binding Function}" Width="*" />
                                             <DataGridTextColumn Header="{loc:Tr Common.Steps}" Binding="{Binding StepCount}" Width="64" />
-                                            <DataGridTextColumn Header="{loc:Tr Common.Status}" Binding="{Binding StatusText}" Width="92" ElementStyle="{StaticResource StatusCell}" />
+                                            <DataGridTextColumn Header="{loc:Tr Common.Status}" Binding="{Binding StatusText, Converter={StaticResource Ui.Converter.ResultText}}" Width="92" ElementStyle="{StaticResource StatusCell}" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </TabItem>
@@ -230,7 +230,7 @@
                                             <RowDefinition Height="*" />
                                         </Grid.RowDefinitions>
                                         <Border Grid.Row="0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,1" Padding="4,1">
-                                            <TextBlock x:Name="CurrentModuleText" Text="Module1" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="CurrentModuleText" Text="Module 1" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         </Border>
                                         <Border Grid.Row="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,1" Padding="4,1">
                                             <TextBlock x:Name="CurrentFunctionText" Text="-" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -297,7 +297,7 @@
                                 <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMin}" Binding="{Binding LimitMin}" Width="72" />
                                 <DataGridTextColumn Header="{loc:Tr Main.Col.LimitMax}" Binding="{Binding LimitMax}" Width="72" />
                                 <DataGridTextColumn Header="{loc:Tr Common.Unit}" Binding="{Binding Unit}" Width="52" />
-                                <DataGridTextColumn Header="{loc:Tr Common.Result}" Binding="{Binding Result}" Width="66" ElementStyle="{StaticResource StatusCell}" />
+                                <DataGridTextColumn Header="{loc:Tr Common.Result}" Binding="{Binding Result, Converter={StaticResource Ui.Converter.ResultText}}" Width="66" ElementStyle="{StaticResource StatusCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>

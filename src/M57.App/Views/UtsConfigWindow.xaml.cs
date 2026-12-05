@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using M57.App.Localization;
 using M57.App.ViewModels;
 using M57.Core.Comm.Instruments;
 using M57.Core.Models;
@@ -47,11 +48,11 @@ public partial class UtsConfigWindow : Window
     {
         var seqPath = _vm.EditableScriptPath;
         if (_vm.HasLoadedScript)
-            ConfigStatusText.Text = $"Sequence: {Path.GetFileName(seqPath)} ({_vm.FunctionGroups.Count} groups)";
+            ConfigStatusText.Text = Loc.F("Cfg.Status.SeqLoaded", Path.GetFileName(seqPath), _vm.FunctionGroups.Count);
         else if (!string.IsNullOrWhiteSpace(seqPath))
-            ConfigStatusText.Text = $"Sequence not loaded · click 🔄 Refresh to load: {Path.GetFileName(seqPath)}";
+            ConfigStatusText.Text = Loc.F("Cfg.Status.SeqPending", Path.GetFileName(seqPath));
         else
-            ConfigStatusText.Text = "No test sequence loaded";
+            ConfigStatusText.Text = Loc.T("Cfg.Status.NoSeq");
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -322,8 +323,8 @@ public partial class UtsConfigWindow : Window
             : (Directory.Exists(_vm.TestSequenceDir) ? _vm.TestSequenceDir : AppContext.BaseDirectory);
         var dlg = new OpenFileDialog
         {
-            Title = "Select Test Sequence File",
-            Filter = "Test Sequence (*.xlsx;*.xlsm;*.json)|*.xlsx;*.xlsm;*.json|All Files (*.*)|*.*",
+            Title = Loc.T("Manual.OpenSeqTitle"),
+            Filter = Loc.T("Manual.OpenSeqFilter"),
             InitialDirectory = initialDir
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -334,8 +335,8 @@ public partial class UtsConfigWindow : Window
     {
         if (sender is not FrameworkElement anchor) return;
         ShowPresetFileMenu(anchor, _vm.GetPresetSequenceFiles(), _vm.EditableScriptPath,
-            path => _ = SafeSelectPendingSequencePathAsync(path), emptyText: "No scripts found in scripts\\Test Sequence",
-            extraItem: ("Browse other files...", () => OnBrowseSequence(sender, e)));
+            path => _ = SafeSelectPendingSequencePathAsync(path), emptyText: Loc.T("Manual.NoScripts"),
+            extraItem: (Loc.T("Cfg.Dlg.BrowseOtherFiles"), () => OnBrowseSequence(sender, e)));
     }
 
     private async Task SafeSelectPendingSequencePathAsync(string path)
@@ -346,8 +347,8 @@ public partial class UtsConfigWindow : Window
         }
         catch (Exception ex)
         {
-            ConfigStatusText.Text = "Failed to switch pending sequence: " + ex.Message;
-            MessageBox.Show(this, $"Failed to switch test sequence:\n{ex.Message}", "Test Sequence", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfigStatusText.Text = Loc.F("Cfg.Status.SwitchSeqFailed", ex.Message);
+            MessageBox.Show(this, Loc.F("Cfg.Msg.SwitchSeqFailed", ex.Message), Loc.T("Cfg.Msg.SeqTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -363,7 +364,7 @@ public partial class UtsConfigWindow : Window
         TestCaseBox.Text = _vm.Project.Uts.TestCaseName;
         GroupsGrid.Items.Refresh();
         SequenceGrid.Items.Refresh();
-        ConfigStatusText.Text = $"Selected pending sequence: {Path.GetFileName(path)} — click 🔄 Refresh to load";
+        ConfigStatusText.Text = Loc.F("Cfg.Status.SelectedPendingSeq", Path.GetFileName(path));
     }
 
     private async void OnReloadSequence(object sender, RoutedEventArgs e)
@@ -383,7 +384,7 @@ public partial class UtsConfigWindow : Window
             var hasPwrPath = !string.IsNullOrWhiteSpace(pwrPath);
             if (!hasSeq && !hasPwrPath)
             {
-                ConfigStatusText.Text = "No sequence or power script file found to refresh";
+                ConfigStatusText.Text = Loc.T("Cfg.Status.NoRefreshTarget");
                 return;
             }
 
@@ -391,9 +392,9 @@ public partial class UtsConfigWindow : Window
             {
                 if (!await _vm.LoadScriptAsync(seqPath, remember: true))
                 {
-                    var reason = string.IsNullOrWhiteSpace(_vm.LastScriptError) ? "See main window log." : _vm.LastScriptError;
-                    ConfigStatusText.Text = $"Sequence refresh failed: {Path.GetFileName(seqPath)}";
-                    MessageBox.Show(this, $"Failed to refresh test sequence:\n{Path.GetFileName(seqPath)}\n\n{reason}", "Test Sequence",
+                    var reason = string.IsNullOrWhiteSpace(_vm.LastScriptError) ? Loc.T("Manual.SeeMainLog") : _vm.LastScriptError;
+                    ConfigStatusText.Text = Loc.F("Cfg.Status.SeqRefreshFailed", Path.GetFileName(seqPath));
+                    MessageBox.Show(this, Loc.F("Cfg.Msg.SeqRefreshFailed", Path.GetFileName(seqPath), reason), Loc.T("Cfg.Msg.SeqTitle"),
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
@@ -409,13 +410,13 @@ public partial class UtsConfigWindow : Window
                 if (!_vm.LoadCycleScript(pwrPath, switchToCycleTab: false))
                 {
                     var reason = string.IsNullOrWhiteSpace(_vm.LastCycleError)
-                        ? "Verify worksheet has Cycle / Step / Voltage / Work / Time columns (see main window log)."
+                        ? Loc.T("Cfg.Msg.PowerStepsVerifyHint")
                         : _vm.LastCycleError;
-                    ConfigStatusText.Text = $"Power script refresh failed: {Path.GetFileName(pwrPath)}";
+                    ConfigStatusText.Text = Loc.F("Cfg.Status.PowerRefreshFailed", Path.GetFileName(pwrPath));
                     RefreshFileBoxes();
                     SyncAllPowerStepsCheckbox();
                     PowerStepGrid.Items.Refresh();
-                    MessageBox.Show(this, $"Failed to refresh Power Config script:\n{Path.GetFileName(pwrPath)}\n\n{reason}", "Power Config",
+                    MessageBox.Show(this, Loc.F("Cfg.Msg.PowerRefreshFailed", Path.GetFileName(pwrPath), reason), Loc.T("Cfg.Msg.PowerConfigTitle"),
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
@@ -427,12 +428,12 @@ public partial class UtsConfigWindow : Window
             GroupsGrid.Items.Refresh();
             PowerStepGrid.Items.Refresh();
             SequenceGrid.Items.Refresh();
-            ConfigStatusText.Text = $"Refreshed sequence ({_vm.FunctionGroups.Count} groups) · Power steps: {_vm.PowerSteps.Count}";
+            ConfigStatusText.Text = Loc.F("Cfg.Status.RefreshedSummary", _vm.FunctionGroups.Count, _vm.PowerSteps.Count);
         }
         catch (Exception ex)
         {
-            ConfigStatusText.Text = "Refresh failed: " + ex.Message;
-            MessageBox.Show(this, $"Failed to refresh configuration:\n{ex.Message}", "Config", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfigStatusText.Text = Loc.F("Cfg.Status.RefreshFailed", ex.Message);
+            MessageBox.Show(this, Loc.F("Cfg.Msg.RefreshFailed", ex.Message), Loc.T("Cfg.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
@@ -448,8 +449,8 @@ public partial class UtsConfigWindow : Window
             : (Directory.Exists(_vm.TestPowerDir) ? _vm.TestPowerDir : AppContext.BaseDirectory);
         var dlg = new OpenFileDialog
         {
-            Title = "Select Power Config File (.xlsx)",
-            Filter = "Power Config Script (*.xlsx;*.xlsm)|*.xlsx;*.xlsm|All Files (*.*)|*.*",
+            Title = Loc.T("Cfg.Dlg.PowerTitle"),
+            Filter = Loc.T("Cfg.Dlg.PowerFilter"),
             InitialDirectory = initialDir
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -460,8 +461,8 @@ public partial class UtsConfigWindow : Window
     {
         if (sender is not FrameworkElement anchor) return;
         ShowPresetFileMenu(anchor, _vm.GetPresetPowerFiles(), _vm.Project.CycleScriptPath,
-            SelectPendingPowerPath, emptyText: "No scripts found in scripts\\Test Power",
-            extraItem: ("Clear Power Config Script", () => OnClearPowerScript(sender, e)));
+            SelectPendingPowerPath, emptyText: Loc.T("Cfg.NoPowerScripts"),
+            extraItem: (Loc.T("Cfg.ClearPowerScript"), () => OnClearPowerScript(sender, e)));
     }
 
     private void SelectPendingPowerPath(string path)
@@ -470,7 +471,7 @@ public partial class UtsConfigWindow : Window
         RefreshFileBoxes();
         SyncAllPowerStepsCheckbox();
         PowerStepGrid.Items.Refresh();
-        ConfigStatusText.Text = $"Selected pending power script: {Path.GetFileName(path)} — click 🔄 Refresh to load";
+        ConfigStatusText.Text = Loc.F("Cfg.Status.PendingPower", Path.GetFileName(path));
     }
 
     private static void ShowPresetFileMenu(FrameworkElement anchor, IReadOnlyList<string> files, string currentPath,
@@ -511,7 +512,7 @@ public partial class UtsConfigWindow : Window
         RefreshFileBoxes();
         SyncAllPowerStepsCheckbox();
         PowerStepGrid.Items.Refresh();
-        ConfigStatusText.Text = "Power Config script cleared";
+        ConfigStatusText.Text = Loc.T("Cfg.Status.PowerCleared");
     }
 
     private void OnTotalCycleUp(object sender, RoutedEventArgs e) => AdjustIntBox(TotalCycleBox, delta: 1, min: 1, max: 10000);
@@ -540,8 +541,8 @@ public partial class UtsConfigWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Select DUT Config File (*.profile.json)",
-            Filter = "Product Profile (*.profile.json;*.json)|*.profile.json;*.json|All Files (*.*)|*.*",
+            Title = Loc.T("Cfg.Dlg.DutTitle"),
+            Filter = Loc.T("Cfg.Dlg.DutFilter"),
             InitialDirectory = Directory.Exists(Path.Combine(AppContext.BaseDirectory, "profiles"))
                 ? Path.Combine(AppContext.BaseDirectory, "profiles")
                 : AppContext.BaseDirectory
@@ -566,11 +567,11 @@ public partial class UtsConfigWindow : Window
             _vm.RegisterBaseProfileDiag(profile);
             _vm.SelectedProfile = profile;
             DutConfigPathBox.Text = dlg.FileName;
-            ConfigStatusText.Text = $"Loaded DUT profile: {profile.DisplayName}";
+            ConfigStatusText.Text = Loc.F("Cfg.Status.LoadedDut", profile.DisplayName);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Failed to read DUT config file:\n{ex.Message}", "DUT Config", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.F("Cfg.Msg.ReadDutFailed", ex.Message), Loc.T("Cfg.Msg.DutTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -594,21 +595,21 @@ public partial class UtsConfigWindow : Window
     {
         var dlg = new OpenFolderDialog
         {
-            Title = "Select Test Data Path (Test Data & Report Output Folder)",
+            Title = Loc.T("Cfg.Dlg.ReportDirTitle"),
             InitialDirectory = Directory.Exists(_vm.ReportDirectory) ? _vm.ReportDirectory : ReportService.ResolveDirectory(null)
         };
         if (dlg.ShowDialog(this) != true) return;
 
         _vm.ReportDirectory = dlg.FolderName;
-        ConfigStatusText.Text = $"Test Data Path: {dlg.FolderName}";
+        ConfigStatusText.Text = Loc.F("Cfg.Status.ReportDir", dlg.FolderName);
     }
 
     private void OnBrowseCycleScript(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Select Cycle Script (.xlsx)",
-            Filter = "Excel Test Script (*.xlsx;*.xlsm)|*.xlsx;*.xlsm|All Files (*.*)|*.*",
+            Title = Loc.T("Cfg.Dlg.CycleTitle"),
+            Filter = Loc.T("Cfg.Dlg.CycleFilter"),
             InitialDirectory = Directory.Exists(_vm.TestPowerDir) ? _vm.TestPowerDir : AppContext.BaseDirectory
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -616,19 +617,19 @@ public partial class UtsConfigWindow : Window
         _vm.LoadCycleScript(dlg.FileName, switchToCycleTab: false);
         RefreshFileBoxes();
         PowerStepGrid.Items.Refresh();
-        ConfigStatusText.Text = $"Loaded Cycle Script: {Path.GetFileName(dlg.FileName)}";
+        ConfigStatusText.Text = Loc.F("Cfg.Status.LoadedCycle", Path.GetFileName(dlg.FileName));
     }
 
     private void OnStationsAllOn(object sender, RoutedEventArgs e)
     {
         foreach (var st in _vm.Stations) st.Enabled = true;
-        ConfigStatusText.Text = "MOD.1 ~ MOD.6 all enabled";
+        ConfigStatusText.Text = Loc.T("Cfg.Status.StationsAllOn");
     }
 
     private void OnStationsAllOff(object sender, RoutedEventArgs e)
     {
         foreach (var st in _vm.Stations) st.Enabled = false;
-        ConfigStatusText.Text = "MOD.1 ~ MOD.6 all disabled";
+        ConfigStatusText.Text = Loc.T("Cfg.Status.StationsAllOff");
     }
 
     private void OnSequenceSelectAll(object sender, RoutedEventArgs e)
@@ -659,8 +660,8 @@ public partial class UtsConfigWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Select Test Config File (*.uts.json / *.json)",
-            Filter = "Bench Config (*.uts.json;*.json)|*.uts.json;*.json|All Files (*.*)|*.*",
+            Title = Loc.T("Cfg.Dlg.TestConfigTitle"),
+            Filter = Loc.T("Cfg.Dlg.BenchFilter"),
             InitialDirectory = AppContext.BaseDirectory
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -682,8 +683,8 @@ public partial class UtsConfigWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Load UTS Bench Config (*.uts.json / *.json)",
-            Filter = "Bench Config (*.uts.json;*.json)|*.uts.json;*.json|All Files (*.*)|*.*",
+            Title = Loc.T("Cfg.Dlg.LoadBenchTitle"),
+            Filter = Loc.T("Cfg.Dlg.BenchFilter"),
             InitialDirectory = AppContext.BaseDirectory
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -705,11 +706,11 @@ public partial class UtsConfigWindow : Window
             _vm.MarkProjectDirty();
             PopulateDiscoveredVisaCombo();
             RefreshBindings();
-            ConfigStatusText.Text = $"Imported config: {Path.GetFileName(path)}";
+            ConfigStatusText.Text = Loc.F("Cfg.Status.ImportedConfig", Path.GetFileName(path));
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Failed to import bench config:\n{ex.Message}", "Load Config", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.F("Cfg.Msg.ImportBenchFailed", ex.Message), Loc.T("Cfg.Msg.LoadConfigTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -717,14 +718,14 @@ public partial class UtsConfigWindow : Window
     {
         if (!TrySyncDiagFromUi(out var err))
         {
-            MessageBox.Show(this, $"CAN/DoIP parameter format error:\n{err}", "Save Config", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.F("Cfg.Msg.DiagFormatErr", err), Loc.T("Cfg.Msg.SaveConfigTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         var dlg = new SaveFileDialog
         {
-            Title = "Save UTS Bench Config",
-            Filter = "Bench Config (*.uts.json)|*.uts.json|JSON File (*.json)|*.json",
+            Title = Loc.T("Cfg.Dlg.SaveBenchTitle"),
+            Filter = Loc.T("NiMax.Dlg.ExportFilter"),
             FileName = string.IsNullOrWhiteSpace(_vm.Project.Uts.SelectedTestConfigPath)
                 ? "bench_config.uts.json"
                 : Path.GetFileName(_vm.Project.Uts.SelectedTestConfigPath)
@@ -739,12 +740,12 @@ public partial class UtsConfigWindow : Window
             SyncUtsMirrors();
             ConfigStore.WriteAllTextAtomic(dlg.FileName, JsonSerializer.Serialize(_vm.Project.Uts, ConfigStore.JsonOptions));
             RefreshFileBoxes();
-            ConfigStatusText.Text = $"Saved bench config: {Path.GetFileName(dlg.FileName)} (Note: .uts.json saves bench fields only; save project file for Diag params)";
+            ConfigStatusText.Text = Loc.F("Cfg.Status.SavedBench", Path.GetFileName(dlg.FileName));
         }
         catch (Exception ex)
         {
-            ConfigStatusText.Text = "Failed to save bench config: " + ex.Message;
-            MessageBox.Show(this, "Failed to save bench config:\n" + ex.Message, "Save Bench Config", MessageBoxButton.OK, MessageBoxImage.Error);
+            ConfigStatusText.Text = Loc.F("Cfg.Status.SaveBenchFailed", ex.Message);
+            MessageBox.Show(this, Loc.F("Cfg.Msg.SaveBenchFailed", ex.Message), Loc.T("Cfg.Msg.SaveConfigTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -752,15 +753,15 @@ public partial class UtsConfigWindow : Window
     {
         if (!TrySyncDiagFromUi(out var err))
         {
-            MessageBox.Show(this, $"CAN/DoIP parameter validation failed:\n{err}", "Update Config", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.F("Cfg.Msg.DiagValidateFailed", err), Loc.T("Cfg.Msg.UpdateConfigTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         var conflicts = UpdateBindingStatusBadge();
         if (!string.IsNullOrEmpty(_vm.ProjectPath))
             _vm.TrySaveProject();
         var enabledCount = _vm.Stations.Count(s => s.Enabled);
-        var conflictSuffix = conflicts.Count > 0 ? $" · ⚠️ {conflicts.Count} station binding conflict(s)" : "";
-        ConfigStatusText.Text = $"Applied · {enabledCount}/6 stations · {_vm.SelectedProfile?.Diag.Transport ?? "DoIP"}{conflictSuffix} (OCP/OVP are record-only)";
+        var conflictSuffix = conflicts.Count > 0 ? Loc.F("Cfg.Status.ConflictSuffix", conflicts.Count) : "";
+        ConfigStatusText.Text = Loc.F("Cfg.Status.Applied", enabledCount, _vm.SelectedProfile?.Diag.Transport ?? "DoIP", conflictSuffix);
     }
 
     private void OnOpenNiMaxWindow(object sender, RoutedEventArgs e)
@@ -771,7 +772,7 @@ public partial class UtsConfigWindow : Window
         RefreshBindings();
         RefreshGridSafely(NiMaxGrid);
         RefreshGridSafely(StationBindingGrid);
-        ConfigStatusText.Text = "Synced instruments & station bindings from NI-MAX";
+        ConfigStatusText.Text = Loc.T("Cfg.Status.SyncedNiMax");
     }
 
     private void OnSaveAndClose(object sender, RoutedEventArgs e)
@@ -788,55 +789,55 @@ public partial class UtsConfigWindow : Window
         {
             if (seqMissing && pwrMissing)
             {
-                MessageBox.Show(this, "Neither Test Sequence nor Power Step is loaded!\n\nSelect a Test Sequence and Power Config script, click 🔄 Refresh, then click OK.",
-                    "Scripts Not Loaded", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Loc.T("Cfg.Msg.BothMissingBody"),
+                    Loc.T("Cfg.Msg.BothMissingTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (seqMissing)
             {
-                MessageBox.Show(this, "Test Sequence is not loaded yet!\n\nSelect a Test Sequence file and click 🔄 Refresh before clicking OK.",
-                    "Test Sequence Not Loaded", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Loc.T("Cfg.Msg.SeqMissingBody"),
+                    Loc.T("Cfg.Msg.SeqMissingTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (pwrPath.Length > 0)
             {
-                MessageBox.Show(this, "Power Step (Power Config) is not loaded yet!\n\nClick 🔄 Refresh to load Power Step before clicking OK.",
-                    "Power Step Not Loaded", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Loc.T("Cfg.Msg.PowerStepMissingBody"),
+                    Loc.T("Cfg.Msg.PowerStepMissingTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            var confirm = MessageBox.Show(this, "Power Config is not loaded (Power Step is empty)!\n\nSave Test Sequence without loading a Power Config script?",
-                "Power Config Not Loaded", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            var confirm = MessageBox.Show(this, Loc.T("Cfg.Msg.PowerNotLoadedConfirm"),
+                Loc.T("Cfg.Msg.PowerNotLoadedTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (confirm != MessageBoxResult.Yes) return;
         }
 
         if (seqUnchecked)
         {
-            MessageBox.Show(this, "No test groups are checked in Test Sequence (all TEST? are ×)!\n\nCheck at least 1 test group before clicking OK.",
-                "Test Sequence Unchecked", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.T("Cfg.Msg.SeqUncheckedBody"),
+                Loc.T("Cfg.Msg.SeqUncheckedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (pwrUnchecked)
         {
-            MessageBox.Show(this, "No power steps are checked in Power Step (all TEST? are ×)!\n\nCheck at least 1 Power Step before clicking OK.",
-                "Power Step Unchecked", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.T("Cfg.Msg.PowerUncheckedBody"),
+                Loc.T("Cfg.Msg.PowerUncheckedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!TrySyncDiagFromUi(out var err))
         {
-            MessageBox.Show(this, $"CAN/DoIP parameter validation failed:\n{err}", "Config", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.F("Cfg.Msg.DiagValidateFailed", err), Loc.T("Cfg.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (_vm.HasCycle || !string.IsNullOrWhiteSpace(_vm.Project.CycleScriptPath))
         {
             if (!int.TryParse(_vm.LoopCountText.Trim(), out var total) || total < 1)
             {
-                MessageBox.Show(this, "Test Total Cycle for cycle testing must be an integer >= 1.", "Config", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Loc.T("Cfg.Msg.TotalCycleMin"), Loc.T("Cfg.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (!int.TryParse(_vm.CycleStartText.Trim(), out var start) || start < 1 || start > total)
             {
-                MessageBox.Show(this, $"Start Cycle ({_vm.CycleStartText}) must be between 1 and Test Total Cycle ({total}).", "Config", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Loc.F("Cfg.Msg.StartCycleRange", _vm.CycleStartText, total), Loc.T("Cfg.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (_vm.Project.CycleRoundsOverride != total)
@@ -851,7 +852,7 @@ public partial class UtsConfigWindow : Window
         {
             if (start < 1 || start > total)
             {
-                MessageBox.Show(this, $"Start Cycle ({start}) must be between 1 and Test Total Cycle ({total}).", "Config", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Loc.F("Cfg.Msg.StartCycleRange", start, total), Loc.T("Cfg.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _vm.Project.Uts.StartCycle = start;
@@ -868,11 +869,11 @@ public partial class UtsConfigWindow : Window
         if (warnings.Count > 0)
         {
             var res = MessageBox.Show(this,
-                $"Detected {warnings.Count} instrument/channel binding conflicts on enabled stations:\n\n" +
-                string.Join("\n", warnings.Take(8)) +
-                (warnings.Count > 8 ? $"\n... and {warnings.Count} total" : "") +
-                "\n\nSave and close anyway?",
-                "Station Binding Conflict Warning",
+                Loc.F("NiMax.Msg.ApplyConflictBody",
+                    warnings.Count,
+                    string.Join("\n", warnings.Take(8)),
+                    warnings.Count > 8 ? Loc.F("NiMax.Msg.MoreConflicts", warnings.Count) : ""),
+                Loc.T("NiMax.Msg.ApplyConflictTitle"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             if (res != MessageBoxResult.Yes) return;
@@ -899,8 +900,8 @@ public partial class UtsConfigWindow : Window
         if (resources.Count > 0)
             DiscoveredVisaCombo.Text = resources[0];
         ConfigStatusText.Text = resources.Count > 0
-            ? $"Scanned {resources.Count} VISA / COM / configured resources"
-            : "No VISA or COM resources detected; enter TCP/VISA address manually (e.g. TCPIP0::192.168.1.50::inst0::INSTR)";
+            ? Loc.F("Cfg.Status.ScannedResources", resources.Count)
+            : Loc.T("Cfg.Status.NoResourcesFound");
     }
 
     private void OnApplyDiscoveredResource(object sender, RoutedEventArgs e)
@@ -908,22 +909,22 @@ public partial class UtsConfigWindow : Window
         var res = DiscoveredVisaCombo.Text?.Trim() ?? "";
         if (res.Length == 0)
         {
-            ConfigStatusText.Text = "Scan or enter a VISA/COM resource address first";
+            ConfigStatusText.Text = Loc.T("Cfg.Status.EnterResourceFirst");
             return;
         }
         if (NiMaxGrid.SelectedItem is not NiMaxInstrumentConfig item)
         {
-            MessageBox.Show(this, "Select an instrument row in the NI-MAX table first.", "NI-MAX", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("Cfg.Msg.SelectNiMaxRowFirst"), "NI-MAX", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         item.VisaResource = res;
-        item.StatusText = "Pending Probe";
+        item.StatusText = Loc.T("NiMax.Status.PendingProbe");
         _vm.Project.Uts.SyncMirrorsFromNiMax();
         ScpiSessions.RegisterNiMaxAliases(_vm.Project.Uts.NiMaxInstruments);
         _vm.MarkProjectDirty();
         RefreshBindings();
         RefreshGridSafely(NiMaxGrid);
-        ConfigStatusText.Text = $"Updated {item.Alias} resource to: {res}";
+        ConfigStatusText.Text = Loc.F("Cfg.Status.UpdatedResource", item.Alias, res);
     }
 
     private async void OnProbeNiMaxInstruments(object sender, RoutedEventArgs e)
@@ -938,11 +939,11 @@ public partial class UtsConfigWindow : Window
 
             if (targets.Length == 0)
             {
-                ConfigStatusText.Text = "No enabled instruments to probe";
+                ConfigStatusText.Text = Loc.T("Cfg.Status.NoEnabledToProbe");
                 return;
             }
 
-            ConfigStatusText.Text = $"Probing {targets.Length} instrument(s) *IDN? ...";
+            ConfigStatusText.Text = Loc.F("Cfg.Status.ProbingCount", targets.Length);
             foreach (var inst in targets)
                 await NiMaxInstrumentManager.ProbeInstrumentAsync(inst, false);
 
@@ -950,12 +951,12 @@ public partial class UtsConfigWindow : Window
             _vm.MarkProjectDirty();
             RefreshGridSafely(NiMaxGrid);
             ConfigStatusText.Text = targets.Length == 1
-                ? $"Probe complete [{targets[0].Alias}]: {targets[0].StatusText}"
-                : $"Probed {targets.Length} instrument(s)";
+                ? Loc.F("Cfg.Status.ProbeSingleDone", targets[0].Alias, targets[0].StatusText)
+                : Loc.F("Cfg.Status.ProbeMultiDone", targets.Length);
         }
         catch (Exception ex)
         {
-            ConfigStatusText.Text = "Probe failed: " + ex.Message;
+            ConfigStatusText.Text = Loc.F("Cfg.Status.ProbeFailed", ex.Message);
         }
         finally
         {
@@ -973,13 +974,13 @@ public partial class UtsConfigWindow : Window
             InstrumentType = "VISA",
             VisaResource = DiscoveredVisaCombo.Text?.Trim() ?? "",
             ChannelOrSlot = "CH1",
-            StatusText = "Not Probed",
+            StatusText = Loc.T("NiMax.Status.NotProbed"),
         };
         _vm.Project.Uts.NiMaxInstruments.Add(item);
         _vm.MarkProjectDirty();
         RefreshGridSafely(NiMaxGrid);
         NiMaxGrid.SelectedItem = item;
-        ConfigStatusText.Text = $"Added NI-MAX instrument: {item.Alias}";
+        ConfigStatusText.Text = Loc.F("Cfg.Status.AddedInst", item.Alias);
     }
 
     private void OnRemoveNiMaxInstrument(object sender, RoutedEventArgs e)
@@ -989,7 +990,7 @@ public partial class UtsConfigWindow : Window
         ScpiSessions.RegisterNiMaxAliases(_vm.Project.Uts.NiMaxInstruments);
         _vm.MarkProjectDirty();
         RefreshGridSafely(NiMaxGrid);
-        ConfigStatusText.Text = $"Removed NI-MAX instrument: {item.Alias}";
+        ConfigStatusText.Text = Loc.F("Cfg.Status.RemovedInst", item.Alias);
     }
 
     private void OnSyncNiMaxFromMirrors(object sender, RoutedEventArgs e)
@@ -998,7 +999,7 @@ public partial class UtsConfigWindow : Window
         ScpiSessions.RegisterNiMaxAliases(_vm.Project.Uts.NiMaxInstruments);
         _vm.MarkProjectDirty();
         RefreshGridSafely(NiMaxGrid);
-        ConfigStatusText.Text = "Synced NI-MAX list from bottom-right 8 instrument boxes";
+        ConfigStatusText.Text = Loc.T("Cfg.Status.SyncedFromMirrors");
     }
 
     private void OnSyncMirrorsFromNiMax(object sender, RoutedEventArgs e)
@@ -1007,7 +1008,7 @@ public partial class UtsConfigWindow : Window
         ScpiSessions.RegisterNiMaxAliases(_vm.Project.Uts.NiMaxInstruments);
         _vm.MarkProjectDirty();
         RefreshBindings();
-        ConfigStatusText.Text = "Pushed NI-MAX addresses back to bottom-right 8 instrument boxes";
+        ConfigStatusText.Text = Loc.T("Cfg.Status.PushedToMirrors");
     }
 
     private void OnNiMaxCellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
@@ -1036,7 +1037,7 @@ public partial class UtsConfigWindow : Window
         _vm.MarkProjectDirty();
         RefreshGridSafely(StationBindingGrid);
         UpdateBindingStatusBadge();
-        ConfigStatusText.Text = "Auto-assigned independent Power/DMM/Collector/RSU/CAN/LIN/Switch channels for Module 1 ~ Module 6";
+        ConfigStatusText.Text = Loc.T("Cfg.Status.AutoAssigned");
     }
 
     private void OnImport34922AIni(object sender, RoutedEventArgs e)
@@ -1047,8 +1048,8 @@ public partial class UtsConfigWindow : Window
 
         var dlg = new OpenFileDialog
         {
-            Title = "Import 34922A.ini Station DMM Channel Mapping",
-            Filter = "INI Config File (*.ini)|*.ini|All Files (*.*)|*.*",
+            Title = Loc.T("NiMax.Dlg.ImportIniTitle"),
+            Filter = Loc.T("NiMax.Dlg.IniFilter"),
             InitialDirectory = initialDir,
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -1058,7 +1059,7 @@ public partial class UtsConfigWindow : Window
             var count = _vm.Project.Uts.ImportStationBindingsFrom34922AIni(File.ReadAllText(dlg.FileName));
             if (count == 0)
             {
-                MessageBox.Show(this, "No [DUT1]..[DUT6] channel mapping sections found in file.", "Import 34922A.ini", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Loc.T("NiMax.Msg.NoDutMappingFile"), Loc.T("NiMax.Msg.ImportIniTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _vm.Project.Uts.PowerConfigPath = dlg.FileName;
@@ -1066,11 +1067,11 @@ public partial class UtsConfigWindow : Window
             _vm.MarkProjectDirty();
             RefreshBindings();
             RefreshGridSafely(StationBindingGrid);
-            ConfigStatusText.Text = $"Imported 34922A DMM channel mappings for {count} stations from {Path.GetFileName(dlg.FileName)}";
+            ConfigStatusText.Text = Loc.F("Cfg.Status.ImportedIni", count, Path.GetFileName(dlg.FileName));
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Failed to read 34922A.ini:\n{ex.Message}", "Import 34922A.ini", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.F("Cfg.Msg.ReadIniFailed", ex.Message), Loc.T("NiMax.Msg.ImportIniTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -1079,13 +1080,13 @@ public partial class UtsConfigWindow : Window
         var warnings = UpdateBindingStatusBadge();
         if (warnings.Count == 0)
         {
-            MessageBox.Show(this, "No Power, DMM, Collector, RSU, CAN, LIN, Switch, or DAQ conflicts across all enabled stations.",
-                "Station Binding Check", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("NiMax.Msg.NoConflictsBody"),
+                Loc.T("Cfg.Msg.BindingCheckTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
         {
             MessageBox.Show(this, string.Join("\n", warnings),
-                $"Found {warnings.Count} binding conflict(s)", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Loc.F("Cfg.Msg.FoundBindingConflictsTitle", warnings.Count), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -1104,12 +1105,12 @@ public partial class UtsConfigWindow : Window
         var warnings = _vm.Project.Uts.ValidateStationBindings(_vm.Stations.Select(s => s.Enabled));
         if (warnings.Count == 0)
         {
-            BindingStatusBadge.Text = "No conflicts across enabled stations";
+            BindingStatusBadge.Text = Loc.T("Cfg.Badge.NoConflicts");
             BindingStatusBadge.Foreground = TryFindResource("PassBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(46, 158, 91));
         }
         else
         {
-            BindingStatusBadge.Text = $"Found {warnings.Count} channel conflict(s): {warnings[0]}";
+            BindingStatusBadge.Text = Loc.F("Cfg.Badge.Conflicts", warnings.Count, warnings[0]);
             BindingStatusBadge.Foreground = TryFindResource("FailBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(214, 69, 69));
         }
         return warnings;
